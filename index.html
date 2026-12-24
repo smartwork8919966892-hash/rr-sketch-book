@@ -3002,10 +3002,10 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v74</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v75</div>
 <script>
 (() => {
-  const btn = document.createElement("button"); btn.id = "posBtn"; btn.title = "Position"; btn.innerHTML = "▦<br>Position";
+  const btn = document.createElement("button"); btn.id = "posBtn"; btn.title = "Position"; btn.className = "rb"; btn.innerHTML = "<span>▦</span><small>Position</small>";
   document.getElementById("moveBtn").after(btn);
   const pan = document.createElement("div"); pan.className = "fxpanel pospanel"; pan.hidden = true;
   pan.style.cssText = "position:fixed;left:56px;right:auto;top:auto;bottom:70px;width:230px;z-index:60";
