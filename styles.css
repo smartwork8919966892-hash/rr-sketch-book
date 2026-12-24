@@ -243,3 +243,6 @@ body.sleek header { justify-content:flex-start !important; } body.sleek .brand {
 .lrow.on button:first-child{border-color:#f4ad19}
 .slim{grid-column:1/-1;display:flex;align-items:center;gap:6px;color:#fff;font-size:12px}
 .slim input{flex:1;min-width:0}
+
+#dupBtn{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:30;background:#1677ff;color:#fff;border:0;border-radius:99px;padding:9px 16px}
+#dupBtn[hidden]{display:none}
