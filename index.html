@@ -1110,10 +1110,13 @@ function onPointerUp(e) {
     // Only a completed single-finger tap fills. Pinch gestures never paint.
     if (!gestureMode && pointers.size === 0) {
       snapshot();
-      // Tap on an outline = Stroke colour. Tap inside a shape = Fill colour.
-      const line = findStrokeAt(pendingFill.point);
-      if (line) recolourExistingStrokeAt(line);
-      else floodFillAt(pendingFill.point);
+      // The colour box chosen last decides: Fill fills, Stroke recolours an outline.
+      if (bucketColourMode === "fill") floodFillAt(pendingFill.point);
+      else {
+        const line = findStrokeAt(pendingFill.point);
+        if (line) recolourExistingStrokeAt(line);
+        else setStatus("Stroke selected: tap on an outline (choose Fill to fill inside)");
+      }
     }
   }
   if (drawing) {
@@ -1168,6 +1171,8 @@ const updateFillColor = e => {
   setStatus(`Fill colour ${fillColor} selected — Bucket: tap inside a shape to apply`);
 };
 // Android colour pickers may emit change at commit; desktop pickers also emit input.
+strokePicker.addEventListener("click", () => bucketColourMode = "stroke");
+fillPicker.addEventListener("click", () => bucketColourMode = "fill");
 strokePicker.addEventListener("input", updateStrokeColor);
 strokePicker.addEventListener("change", updateStrokeColor);
 fillPicker.addEventListener("input", updateFillColor);
@@ -2710,7 +2715,8 @@ window.gradAt = (c, x, y, w, h, g) => {
       const pt = Math.round((0.25 + (t.value - 1) / 59 * 9.75) * 4) / 4;
       window.strokePt = pt; setTimeout(() => $id("sizeValue").textContent = pt + " pt");
       edit(r => r.pt = pt);
-    } else if (t.id === "color") edit(r => { r.set.strokeColor = t.value; r.grad.stroke = null; r.hide = false; });
+    } else if ((t.id === "color" || t.id === "fillColor") && tool !== "move") return;
+    else if (t.id === "color") edit(r => { r.set.strokeColor = t.value; r.grad.stroke = null; r.hide = false; });
     else if (t.id === "fillColor" && target && target.set.tool !== "shape-line") edit(r => { r.fill = t.value; r.filled = true; r.grad.fill = null; });
     else if (t.closest(".slim")) edit(r => r.pt = Number(t.value));
   }, true);
@@ -2718,7 +2724,7 @@ window.gradAt = (c, x, y, w, h, g) => {
   document.addEventListener("click", e => {
     const dash = e.target.dataset && e.target.dataset.d;
     if (dash) edit(r => { r.dash = dash; if (dash === "none" && r.set.tool !== "shape-line") r.filled = true; });
-    else if (e.target.textContent === "Apply gradient") setTimeout(() => edit(r => { r.grad = { ...grad }; if (grad.fill) r.filled = true; }));
+    else if (e.target.textContent === "Apply gradient" && tool === "move") setTimeout(() => edit(r => { r.grad = { ...grad }; if (grad.fill) r.filled = true; }));
     else if (e.target.closest("#undoBtn,#redoBtn,#clearBtn,#newBtn")) { layers[cur].shapes = []; target = null; }
   }, true);
 })();
@@ -2794,6 +2800,6 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v61</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v62</div>
 </body>
 </html>
