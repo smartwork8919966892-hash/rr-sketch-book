@@ -56,7 +56,12 @@ input[type=color] { width:25px; height:23px; border:1px solid #657087; border-ra
 .history-actions { display:flex; align-items:center; justify-content:flex-end; gap:7px; min-width:0; }
 .history-actions button { width:31px; min-width:31px; height:29px; min-height:29px; padding:0; border-radius:5px; background:#343d50; font-size:17px; line-height:1; }
 #canvasArea { position:relative; background:#fff; width:100%; height:min(70vh,780px); min-height:360px; border-radius:5px; overflow:hidden; box-shadow:0 4px 20px #0005; touch-action:none; }
-#drawingCanvas { display:block; touch-action:none; cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='5' fill='none' stroke='white' stroke-width='3'/%3E%3Ccircle cx='8' cy='8' r='5' fill='none' stroke='black'/%3E%3C/svg%3E") 8 8, crosshair; transform-origin:50% 50%; }
+#drawingCanvas { display:block; touch-action:none; cursor:crosshair; transform-origin:50% 50%; }
+body:has([data-tool="pencil"].active) #drawingCanvas,
+body:has([data-tool="eraserSharp"].active) #drawingCanvas,
+body:has([data-tool="eraserFeather"].active) #drawingCanvas,
+body:has(#shapeSelect option[value="line"]:checked) #drawingCanvas { cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='5' fill='none' stroke='white' stroke-width='3'/%3E%3Ccircle cx='8' cy='8' r='5' fill='none' stroke='black'/%3E%3C/svg%3E") 8 8, crosshair; }
+body:has([data-tool="text"].active) #drawingCanvas { cursor:text; }
 /* Arrow cursor marks the exact point where the selected fill colour will be applied. */
 #drawingCanvas.bucket-cursor { cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 2 L3 23 L9 17 L13 26 L17 24 L13 15 L22 15 Z' fill='white' stroke='%23111827' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 2 2, crosshair; }
 /* Touch precision pointer: the arrow tip sits above the finger, leaving the target visible. */
@@ -2997,7 +3002,7 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v72</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v74</div>
 <script>
 (() => {
   const btn = document.createElement("button"); btn.id = "posBtn"; btn.title = "Position"; btn.innerHTML = "▦<br>Position";
