@@ -1477,7 +1477,7 @@ document.body.insertAdjacentHTML("beforeend", `
 <dialog id="newDlg" class="dlg"><h3>New page</h3>
   <select id="pSize"><option value="screen">Screen size</option><option>A4</option><option>A3</option><option>A5</option><option>Letter</option><option value="custom">Custom size</option></select>
   <div id="pCustom" hidden><input id="pW" type="number" inputmode="decimal" placeholder="Width"><input id="pH" type="number" inputmode="decimal" placeholder="Height">
-  <select id="pUnit"><option value="1">cm</option><option value="2.54">inch</option></select></div>
+  <select id="pUnit"><option value="px">pixels</option><option value="1" selected>cm</option><option value="2.54">inch</option></select></div>
   <select id="pDpi"><option value="300">300 DPI (print)</option><option value="72">72 DPI (screen / web)</option></select>
   <label><input type="checkbox" id="pLand"> Landscape</label>
   <p>Unsaved drawing will be cleared.</p><button id="pOk">Create</button><button id="pNo">Cancel</button></dialog>
@@ -1509,9 +1509,10 @@ el("pOk").onclick = () => {
   const v = el("pSize").value;
   let size = SIZES[v];
   if (v === "custom") {
-    size = [el("pW").value, el("pH").value].map(n => Number(n) * Number(el("pUnit").value));
+    const u = el("pUnit").value, f = u === "px" ? 2.54 / Number(el("pDpi").value) : Number(u);
+    size = [el("pW").value, el("pH").value].map(n => Number(n) * f);
     // 2–60 cm keeps the 300 DPI export within what a phone can handle.
-    if (!size.every(n => n >= 2 && n <= 60) || size[0] * size[1] > 1800 || Math.max(...size) / Math.min(...size) > 5) return alert("Enter 2 to 60 cm (about 24 inches) per side, not too long and thin.");
+    if (!size.every(n => n >= 2 && n <= 60) || size[0] * size[1] > 1800 || Math.max(...size) / Math.min(...size) > 5) return alert("Each side must be 2 to 60 cm (0.8 to 23.6 inches), not too long and thin. At 72 DPI that is about 57 to 1700 pixels; at 300 DPI about 237 to 7000.");
   }
   if (size && el("pLand").checked) size = [Math.max(...size), Math.min(...size)];
   dpi = Number(el("pDpi").value); page = size; screenRatio = 0; history = []; layers = [layers[cur]]; cur = 0; currentSketchId = null; el("newDlg").close();
@@ -1699,7 +1700,7 @@ el("saveDlg").onclick = e => {
       ["Close", () => { if (confirm("Close this drawing? Unsaved work will be lost.")) { fresh(); currentSketchId = null; resetLayers(); resetView(); } }]],
     Save: [["Save", () => saveSketch()], ["Save as…", () => { currentSketchId = null; dlg(); }]],
     Layers: [["Layer up", () => q("#layerUp").click()], ["Layer down", () => q("#layerDown").click()], ["Add layer", () => q("#layerAdd").click()], ["Delete layer", () => q("#layerDel").click()]],
-    View: [["Zoom in", () => setZoom(zoom * 1.25)], ["Zoom out", () => setZoom(zoom / 1.25)], ["Fit to page", () => { resetView(); fitPage(); }]]
+    View: [["Zoom in", () => setZoom(zoom * 1.25)], ["Zoom out", () => setZoom(zoom / 1.25)], ["Fit to page", () => { resetView(); fitPage(); }], ["Grid: show / hide", () => window.toggleGrid()]]
   };
   const bar = document.createElement("nav"); bar.className = "menubar";
   const drops = [];
@@ -3002,7 +3003,7 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v75</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v76</div>
 <script>
 (() => {
   const btn = document.createElement("button"); btn.id = "posBtn"; btn.title = "Position"; btn.className = "rb"; btn.innerHTML = "<span>▦</span><small>Position</small>";
@@ -3068,6 +3069,18 @@ window.gradAt = (c, x, y, w, h, g) => {
     draw();
   };
 })();
+</script>
+<script>
+// Guide grid on top of the page: 1 cm squares on sized pages. It is never exported.
+window.toggleGrid = () => {
+  let g = document.getElementById("gridLayer");
+  if (g) return g.remove();
+  g = document.createElement("div"); g.id = "gridLayer";
+  const line = "rgba(21,101,216,.3) 1px, transparent 1px";
+  g.style.cssText = `position:absolute;inset:0;z-index:4;pointer-events:none;background-image:linear-gradient(to right, ${line}),linear-gradient(to bottom, ${line})`;
+  g.style.backgroundSize = typeof page !== "undefined" && page ? `calc(100% / ${page[0]}) calc(100% / ${page[1]})` : "32px 32px";
+  area.append(g);
+};
 </script>
 </body>
 </html>

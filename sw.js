@@ -1,5 +1,5 @@
 // Network first, so a new upload shows at once; the saved copy is for offline use.
-const CACHE = "rr-sketch-book-v75";
+const CACHE = "rr-sketch-book-v76";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
