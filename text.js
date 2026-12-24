@@ -26,13 +26,13 @@
     if (t.color2) { const r = (t.ga || 0) * Math.PI / 180, c = Math.cos(r), n = Math.sin(r), half = (Math.abs(c) * base.width + Math.abs(n) * base.height) / 2, x = base.width / 2, y = base.height / 2;
       fade = ctx.createLinearGradient(x - c * half, y - n * half, x + c * half, y + n * half); fade.addColorStop(0, colorOf(t, "color")); fade.addColorStop(1, t.color2); }
     const sh = shade(t), lw = edgeW(t);
-    const cast = () => { if (!sh.on) return; const m2 = ctx.getTransform(), px = Math.hypot(m2.a, m2.b), r = sh.a * Math.PI / 180;
-      ctx.shadowColor = `rgba(${rgb(sh.c)},${sh.o / 100})`; ctx.shadowBlur = sh.b * px; ctx.shadowOffsetX = Math.cos(r) * sh.d * px; ctx.shadowOffsetY = Math.sin(r) * sh.d * px; };
+    const off = document.createElement("canvas"); off.width = ctx.canvas.width; off.height = ctx.canvas.height;
+    const g = off.getContext("2d"), tm = ctx.getTransform(); g.setTransform(tm); g.textBaseline = "middle"; g.textAlign = "left"; g.letterSpacing = (t.ls || 0) + "px";
     for (let node; (node = walker.nextNode());) {
       const el = node.parentElement, s = getComputedStyle(el);
       let underline = false;
       for (let p = el; p && p !== m.parentElement; p = p.parentElement) underline = underline || getComputedStyle(p).textDecorationLine.includes("underline");
-      ctx.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; ctx.fillStyle = fade || s.color;
+      g.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; g.fillStyle = fade || s.color;
       for (const word of node.data.matchAll(underline ? /\S+ */g : /\S+/g)) {
         const r = document.createRange(); r.setStart(node, word.index); r.setEnd(node, word.index + word[0].length);
         const rects = [...r.getClientRects()].filter(q => q.width);
@@ -40,13 +40,15 @@
         const parts = rects.length > 1 ? [...word[0]].map((ch, i) => { const c = document.createRange(); c.setStart(node, word.index + i); c.setEnd(node, word.index + i + 1); return [ch, c.getBoundingClientRect()]; }) : rects.map(q => [word[0], q]);
         for (const [text, q] of parts) {
           const x = q.left - base.left, y = q.top - base.top;
-          cast();
-          if (lw) { ctx.lineJoin = "round"; ctx.lineWidth = lw; ctx.strokeStyle = colorOf(t, "edgeC"); ctx.strokeText(text, x, y + q.height / 2); ctx.shadowColor = "transparent"; }
-          ctx.fillText(text, x, y + q.height / 2); ctx.shadowColor = "transparent";
-          if (underline) ctx.fillRect(x, y + q.height * 0.88, q.width, Math.max(1, t.size / 15));
+          if (lw) { g.lineJoin = "round"; g.lineWidth = lw; g.strokeStyle = colorOf(t, "edgeC"); g.strokeText(text, x, y + q.height / 2); }
+          g.fillText(text, x, y + q.height / 2);
+          if (underline) g.fillRect(x, y + q.height * 0.88, q.width, Math.max(1, t.size / 15));
         }
       }
     }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (sh.on) { const px = Math.hypot(tm.a, tm.b), r = sh.a * Math.PI / 180; ctx.shadowColor = `rgba(${rgb(sh.c)},${sh.o / 100})`; ctx.shadowBlur = sh.b * px; ctx.shadowOffsetX = Math.cos(r) * sh.d * px; ctx.shadowOffsetY = Math.sin(r) * sh.d * px; }
+    ctx.drawImage(off, 0, 0);
     ctx.restore(); t.h = base.height; t.bw = base.width; m.remove();
     // Repaint once a web font that was still downloading has arrived.
     if (document.fonts.status === "loading") document.fonts.ready.then(() => { if (!edit && layers[cur].text === t) { paintText(t); showFrame(); } });
@@ -102,7 +104,7 @@
   bar.onpointerdown = e => { if (!e.target.closest("input,select")) e.preventDefault(); };
   // Effects panel: outline, shadow, gradient and colour (RGB + CMYK).
   const fx = document.createElement("div"); fx.className = "fxpanel"; fx.hidden = true; document.getElementById("stage").append(fx);
-  let mode = null, key = "color";
+  let mode = null, key = "color", sys = "rgb", kept = null;
   const shade = t => t.sh || { on: !!t.shadow, c: "#000000", a: 45, d: 4, b: 5, o: 45 };
   const edgeW = t => t.edgeW ?? t.size * (t.edge || 0);
   const rgb = h => { h = h.slice(1); if (h.length === 3) h = h.replace(/./g, "$&$&"); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
@@ -125,7 +127,10 @@
     if (mode === "Shadow") { const s = shade(t); h += `<label>On<input type="checkbox" data-k="on" ${s.on ? "checked" : ""}></label>` + slide("a", "Angle", s.a, 0, 360) + slide("d", "Distance", s.d, 0, 60) + slide("b", "Blur", s.b, 0, 40) + slide("o", "Opacity", s.o, 0, 100) + swatch(t, "shC", "Colour"); }
     if (mode === "Gradient") h += `<label>On<input type="checkbox" data-k="grad" ${t.color2 ? "checked" : ""}></label>` + swatch(t, "color", "Colour 1") + swatch(t, "color2", "Colour 2") + slide("ga", "Angle", t.ga || 0, 0, 360);
     const v = colorOf(t, key), c = rgb(v);
-    h += `<i style="background:${hex(c)};height:22px;width:100%"></i><em>RGB</em>` + ["R", "G", "B"].map((n, i) => slide("rgb" + i, n, c[i], 0, 255)).join("") + "<em>CMYK</em>" + ["C", "M", "Y", "K"].map((n, i) => slide("cmyk" + i, n, cmyk(c)[i], 0, 100)).join("");
+    const radio = n => `<label><input type="radio" name="sys" data-sys="${n}" ${sys === n ? "checked" : ""}>${n.toUpperCase()}</label>`;
+    const four = kept && kept.hex === hex(c) ? kept.v : cmyk(c);
+    h += `<i style="background:${hex(c)};height:22px;width:100%"></i><div style="display:flex;gap:16px">${radio("rgb")}${radio("cmyk")}</div>`;
+    h += sys === "rgb" ? ["R", "G", "B"].map((n, i) => slide("rgb" + i, n, c[i], 0, 255)).join("") : ["C", "M", "Y", "K"].map((n, i) => slide("cmyk" + i, n, four[i], 0, 100)).join("");
     const top = fx.scrollTop; fx.innerHTML = h; fx.hidden = false; fx.scrollTop = top;
   }
   function openFx(name) { mode = name; key = { Outline: "edgeC", Shadow: "shC" }[name] || "color"; fx.scrollTop = 0; panel(); }
@@ -136,6 +141,7 @@
   };
   fx.oninput = e => {
     const t = layers[cur].text, el = e.target, id = el.dataset.k, v = +el.value;
+    if (el.dataset.sys) { sys = el.dataset.sys; return; }
     if (!t || !id) return;
     if (id === "edgeW") t.edgeW = v;
     else if (id === "on") t.sh = { ...shade(t), on: el.checked };
@@ -144,8 +150,10 @@
     else if (id === "ga") t.ga = v;
     else if (id === "pick") setColor(t, el.value);
     else {
-      const sys = id.startsWith("rgb") ? "rgb" : "cmyk", vals = [...fx.querySelectorAll(`[data-k^="${sys}"]`)].map(i => +i.value);
-      setColor(t, hex(sys === "rgb" ? vals : fromCmyk(vals)));
+      const vals = [...fx.querySelectorAll(`[data-k^="${sys}"]`)].map(i => +i.value);
+      const h = hex(sys === "rgb" ? vals : fromCmyk(vals));
+      if (sys === "cmyk") kept = { hex: h, v: vals };
+      setColor(t, h);
     }
     if (el.type === "range") el.nextElementSibling.textContent = v;
     paintText(t); showFrame();
