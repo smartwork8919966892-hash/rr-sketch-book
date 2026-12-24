@@ -267,6 +267,10 @@ body.sleek header { justify-content:flex-start !important; } body.sleek .brand {
 .lrow{flex-wrap:wrap}
 #layerList .lrow button{padding:6px}
 </style>
+<style>
+/* Move tool: black arrow instead of the drawing cross */
+body:has(#moveBtn.active) #canvasArea, body:has(#moveBtn.active) #canvasArea canvas{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M3 2v18l5-4 3 7 4-2-3-6h7z' fill='black' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E") 3 2, default!important}
+</style>
 </head>
 <body>
 <header>
@@ -2790,6 +2794,6 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v60</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v61</div>
 </body>
 </html>
