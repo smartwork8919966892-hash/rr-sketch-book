@@ -246,3 +246,13 @@ body.sleek header { justify-content:flex-start !important; } body.sleek .brand {
 
 #dupBtn{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:30;background:#1677ff;color:#fff;border:0;border-radius:99px;padding:9px 16px}
 #dupBtn[hidden]{display:none}
+
+.textframe::before { content:"⟳"; position:absolute; left:50%; top:-37px; transform:translateX(-50%); width:18px; height:18px; border-radius:50%; background:#1677ff; color:#fff; font:14px/18px sans-serif; text-align:center; }
+.textframe i { position:absolute; top:50%; width:12px; height:12px; margin-top:-6px; border-radius:50%; background:#fff; border:2px solid #1677ff; }
+.textframe i:first-child { left:-9px; } .textframe i:last-child { right:-9px; }
+.fxpanel { position:absolute; right:6px; top:6px; width:210px; max-height:55%; overflow-y:auto; z-index:11; display:flex; flex-direction:column; gap:5px; padding:8px; background:#202532; color:#fff; border:1px solid #566176; border-radius:10px; font:12px sans-serif; }
+.fxpanel[hidden] { display:none; } #stage .fxpanel, #stage .fxpanel * { touch-action:pan-y !important; } .fxpanel > * { flex:none; }
+.fxpanel label { display:flex; align-items:center; gap:6px; } .fxpanel input[type=range] { flex:1; min-width:0; } .fxpanel b { width:26px; text-align:right; }
+.fxpanel button { background:#2d3446; color:#fff; border:0; border-radius:6px; padding:6px; } .fxpanel button.on { outline:2px solid #1677ff; }
+.fxpanel i { display:inline-block; width:14px; height:14px; margin-right:6px; vertical-align:middle; border:1px solid #fff; border-radius:3px; }
+.fxhead { display:flex; justify-content:space-between; align-items:center; font-weight:bold; } .fxpanel em { font-style:normal; color:#9fb0d0; }
