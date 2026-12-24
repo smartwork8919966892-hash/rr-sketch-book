@@ -1,46 +1,13 @@
-const CACHE = "rr-sketch-book-v55";
-const FILES = [
-  "./",
-  "./index.html",
-  "./styles.css",
-  "./app.js",
-  "./layers.js",
-  "./shapes.js",
-  "./extras.js",
-  "./export.js",
-  "./ui.js",
-  "./menu.js",
-  "./gesture.js",
-  "./text.js",
-  "./tools.js",
-  "./fonts.js",
-  "./select.js",
-  "./logo.png",
-  "./wordmark.png",
-  "./icon-512.png",
-  "./bucket-fill.png",
-  "./manifest.json"
-];
-
-self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
-  self.skipWaiting();
+// Network first, so a new upload shows at once; the saved copy is for offline use.
+const CACHE = "rr-sketch-book-v57";
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-
-self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
-  event.respondWith(
-    caches.match(event.request).then(cached =>
-      cached || fetch(event.request)
-    )
-  );
+self.addEventListener("fetch", e => {
+  if (e.request.method !== "GET") return;
+  e.respondWith(fetch(e.request).then(res => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+    return res;
+  }).catch(() => caches.match(e.request)));
 });
