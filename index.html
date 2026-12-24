@@ -453,7 +453,9 @@ function canvasSize() {
 }
 function pxRatio() {
   const { width, height } = canvasSize();
-  return Math.max(1, Math.min(4, Math.sqrt(6e6 / Math.max(1, width * height))));
+  // PC screen pages use fewer pixels (much faster); print sizes (A4 etc.) keep full detail.
+  const light = matchMedia("(pointer: fine)").matches && !(typeof page !== "undefined" && page);
+  return Math.max(1, Math.min(4, Math.sqrt((light ? 2.2e6 : 6e6) / Math.max(1, width * height))));
 }
 function resizeCanvas() {
   const old = document.createElement("canvas");
@@ -2865,6 +2867,6 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v66</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v67</div>
 </body>
 </html>
