@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#171923">
+  <meta name="description" content="RR Sketch Book - your digital drawing space">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+  <title>RR Sketch Book</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto&family=Poppins&family=Oswald&family=Playfair+Display&family=Lobster&family=Pacifico&family=Dancing+Script&family=Bebas+Neue&family=Caveat&family=Noto+Sans+Telugu&family=Noto+Serif+Telugu&family=Ramabhadra&family=Mandali&family=NTR&family=Gidugu&family=Suranna&family=Ponnala&family=Timmana&family=Mallanna&family=Dhurjati&family=Lakki+Reddy&family=Peddana&family=Ravi+Prakash&family=Sree+Krushnadevaraya&family=Tenali+Ramakrishna&family=Gurajada&family=Chathura&display=swap">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img class="logo" src="logo.png" alt="RR logo">
+    <img class="wordmark" src="wordmark.png" alt="RR Sketch Book">
+  </div>
+  <button id="galleryBtn" class="top-btn">▦ Gallery</button>
+</header>
+
+<main>
+  <nav class="toolbar" aria-label="Drawing tools">
+    <button class="tool active" data-tool="pencil" aria-label="Pencil" title="Pencil">✏️<small>Pencil</small></button>
+    <button class="tool" data-tool="brush" aria-label="Brush" title="Brush">🖌️<small>Brush</small></button>
+    <button class="tool" data-tool="flat" aria-label="Flat Brush" title="Flat Brush">▬<small>Flat</small></button>
+    <button class="tool" data-tool="wax" aria-label="Wax Pencil" title="Wax Pencil">🖍️<small>Crayon</small></button>
+    <button class="tool" data-tool="charcoal" aria-label="Charcoal Pencil" title="Charcoal Pencil">🪨<small>Charcoal</small></button>
+    <button class="tool" data-tool="oval" aria-label="Oval Brush" title="Oval Brush">✒️<small>Calli</small></button>
+    <button class="tool" data-tool="eraserSharp" aria-label="Sharp Eraser" title="Sharp Eraser">🧽<small>Eraser</small></button>
+    <button class="tool" data-tool="eraserFeather" aria-label="Feather Eraser" title="Feather Eraser">☁️<small>Soft</small></button>
+    <button class="tool" data-tool="text" aria-label="Text" title="Text">🔤<small>Text</small></button>
+    <button id="clearBtn" aria-label="Cleanup" title="Cleanup">🧹<small>Clear</small></button>
+  </nav>
+
+  <section class="settings" aria-label="Drawing settings and actions">
+    <div class="adjust-layout">
+      <div class="adjust-stack">
+        <label class="range-control" for="size">
+          <span class="range-title">Brush Size</span>
+          <input type="range" id="size" min="1" max="60" value="4">
+          <span id="sizeValue" class="range-value">4 px</span>
+        </label>
+        <label class="range-control" for="opacity">
+          <span class="range-title">Opacity</span>
+          <input type="range" id="opacity" min="1" max="100" value="100">
+          <span id="opacityValue" class="range-value">100%</span>
+        </label>
+          <label class="range-control" for="brushAngle">
+      <span class="range-title">Brush Angle</span>
+      <input type="range" id="brushAngle" min="0" max="360" value="45">
+      <span id="angleValue" class="range-value">45°</span>
+    </label>
+      </div>
+      <div class="side">
+      <div class="zoom-control" aria-label="Zoom controls">
+        <button id="zoomOutBtn" title="Zoom out" aria-label="Zoom out">−</button>
+        <button id="zoomInBtn" title="Zoom in" aria-label="Zoom in">＋</button>
+        <button id="zoomLevel" type="button" title="Tap to fit to normal" aria-label="Fit to normal">100%</button>
+      </div>
+      <div class="bucket-group">
+        <button id="bucketBtn" class="paint-tool" type="button" title="Bucket: Fill inside shapes or recolour strokes" aria-label="Fill or Stroke Bucket"><img src="bucket-fill.png" alt=""></button>
+        <div class="palette-pair" aria-label="Separate fill and stroke colours">
+          <label class="color-control palette-half" for="fillColor" title="Fill colour used only by the Paint Bucket">
+            <span class="palette-label">Fill</span>
+            <input type="color" id="fillColor" value="#f4ad19" aria-label="Fill colour">
+          </label>
+          <label class="color-control palette-half" for="color" title="Stroke colour used by pencils, brushes and shape outlines">
+            <span class="palette-label">Stroke</span>
+            <input type="color" id="color" value="#202020" aria-label="Stroke colour">
+          </label>
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <div class="file-actions">
+        <button id="newBtn" class="secondary">＋ New</button>
+        <button id="saveBtn" class="primary">Save</button>
+      </div>
+      <div class="paint-tools" aria-label="Colour and shape tools">
+        <select id="shapeSelect" class="shape-select" aria-label="Shape tools" title="Shape tools">
+          <option value="">Shape ▾</option>
+          <option value="line">／ Line</option>
+          <option value="circle">◯ Circle</option>
+          <option value="box">□ Box</option><option value="triangle">△ Triangle</option>
+        </select>
+      </div>
+      <div class="history-actions" aria-label="Undo and redo">
+        <button id="undoBtn" aria-label="Undo" title="Undo">↶</button>
+        <button id="redoBtn" aria-label="Redo" title="Redo">↷</button>
+      </div>
+    </div>
+  </section>
+  <div id="layerBar">
+    <button id="moveBtn" title="Move / Resize"><svg width="16" height="20" viewBox="0 0 32 40"><path d="M2 2V31L10 23L16 37L22 34L16 20H29Z" fill="#000" stroke="#fff" stroke-width="2.5"/></svg> Move</button>
+    <select id="layerSelect" aria-label="Layers"></select>
+    <button id="layerUp">▲ Up</button><button id="layerDown">▼ Down</button>
+    <button id="layerAdd">＋</button><button id="layerDel">🗑</button>
+  </div>
+  <section id="canvasArea">
+    <canvas id="drawingCanvas" aria-label="Drawing canvas"></canvas>
+    <div id="bucketTouchPointer" aria-hidden="true"><svg viewBox="0 0 32 40" focusable="false"><path d="M2 2 L2 31 L10 23 L16 37 L22 34 L16 20 L29 20 Z" fill="#ffffff" stroke="#111827" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+  </section>
+
+  <section class="bottom">
+    <span id="status" role="status">Ready to draw</span>
+    <button id="exportBtn">↓ Export PNG</button>
+  </section>
+
+  <section id="gallery" hidden>
+    <div class="gallery-head">
+      <h2>My Sketches</h2>
+      <button id="backBtn">← Back to Canvas</button>
+    </div>
+    <div id="galleryItems"></div>
+  </section>
+</main>
+<script src="app.js"></script>
+<script src="extras.js"></script>
+<script src="export.js"></script>
+<script src="ui.js"></script>
+<script src="menu.js"></script>
+<script src="gesture.js"></script>
+<script src="tools.js"></script>
+<script src="text.js"></script>
+<script src="fonts.js"></script>
+<script src="select.js"></script>
+<script src="layers.js"></script>
+</body>
+</html>
