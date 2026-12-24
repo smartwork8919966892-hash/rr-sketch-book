@@ -2475,6 +2475,7 @@ el("saveDlg").onclick = e => {
       }
       show();
     } else {
+      if (drag && drag.moved && sel && sel.rec) window.shapeMoved(sel, drag);
       drag = null;
     }
   }, true);
@@ -2660,13 +2661,46 @@ window.gradAt = (c, x, y, w, h, g) => {
     return c;
   };
   const put = src => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(src, 0, 0); ctx.restore(); };
-  const edit = fn => {
-    const r = target;
-    if (!r || !list().includes(r) || layers[cur].locked || layers[cur].hidden) return;
-    snapshot(); const base = without(r); fn(r);
-    r.under = base; put(base);
-    const top = image(r); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(top, 0, 0); ctx.restore();
-    sel = null; drawBox();
+  let lastEdit = 0;
+  const draw = (top) => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; ctx.drawImage(top, 0, 0); ctx.restore(); };
+  const pathOf = r => {
+    const d = pxRatio(), xs = r.pts.map(p => p.x * d), ys = r.pts.map(p => p.y * d), x = Math.min(...xs), y = Math.min(...ys);
+    const w = Math.max(...xs) - x, h = Math.max(...ys) - y, path = new Path2D();
+    if (r.set.tool === "shape-circle") path.ellipse(x + w / 2, y + h / 2, Math.max(1, w / 2), Math.max(1, h / 2), 0, 0, Math.PI * 2);
+    else if (r.set.tool === "shape-triangle") { path.moveTo(x + w / 2, y); path.lineTo(x + w, y + h); path.lineTo(x, y + h); path.closePath(); }
+    else path.rect(x, y, w, h);
+    return path;
+  };
+  // The canvas without this shape's outline; a plain, gradient or bucket fill stays.
+  const strip = r => {
+    if (r.off || r.dash === "none") return copyOf(canvas);
+    const outline = { ...r, filled: false, hide: false };
+    const base = without(outline);
+    if (r.set.tool === "shape-line") return base;
+    const line = image({ ...r, filled: false, hide: false, dash: "solid", set: { ...r.set, opacity: 1 } }), mask = mk(), m = mask.getContext("2d");
+    for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) m.drawImage(line, dx, dy);
+    for (let i = 0; i < 6; i++) m.drawImage(mask, 0, 0); // solid edges, so no faint ring is left
+    const path = pathOf(r), inside = mk(), ig = inside.getContext("2d");
+    ig.save(); ig.clip(path); ig.drawImage(canvas, 0, 0); ig.restore();
+    ig.globalCompositeOperation = "destination-out"; ig.drawImage(mask, 0, 0); ig.drawImage(mask, 0, 0);
+    ig.globalCompositeOperation = "destination-over";
+    const reach = Math.ceil((r.pt * 96 / 72) * pxRatio()) + 4;
+    for (let done = 0; done < reach; done += 2) for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) ig.drawImage(inside, dx, dy);
+    // Only the strip where the outline was gets the spread colour.
+    ig.globalCompositeOperation = "destination-in"; ig.drawImage(mask, 0, 0);
+    const bg = base.getContext("2d"); bg.save(); bg.clip(path); bg.drawImage(inside, 0, 0); bg.restore();
+    return base;
+  };
+  const edit = (fn, refill) => {
+    const r = target && list().includes(target) ? target : list().at(-1);
+    if (!r || layers[cur].locked || layers[cur].hidden) return;
+    // Dragging a slider makes one Undo step, not dozens.
+    if (Date.now() - lastEdit > 800 || !history.length) snapshot();
+    lastEdit = Date.now();
+    const base = strip(r); fn(r); put(base);
+    if (refill && r.filled) draw(image({ ...r, hide: true }));
+    if (!r.off && r.dash !== "none") draw(image({ ...r, filled: false, hide: false }));
+    target = r; sel = null; drawBox();
   };
 
   const finish = finishAutoShapeStroke;
@@ -2689,24 +2723,55 @@ window.gradAt = (c, x, y, w, h, g) => {
       const c = image({ ...r, dash: "solid", pt: Math.max(r.pt, 14) });
       return c.getContext("2d").getImageData(x, y, 1, 1).data[3] > 0;
     });
-    target = hit || null;
-    if (!hit) return found(x, y);
-    const full = image(hit), d = full.getContext("2d").getImageData(0, 0, full.width, full.height).data;
-    let x1 = full.width, y1 = full.height, x2 = 0, y2 = 0;
+    const probe = mk().getContext("2d");
+    target = hit || [...list()].reverse().find(r => r.set.tool !== "shape-line" && probe.isPointInPath(pathOf(r), x, y)) || null;
+    if (!target) return found(x, y);
+    const shape = target, mask = mk(), m = mask.getContext("2d");
+    const line = image({ ...shape, filled: false, hide: false, off: false, dash: "solid", set: { ...shape.set, opacity: 1 } });
+    for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) m.drawImage(line, dx, dy);
+    if (shape.set.tool !== "shape-line") m.fill(pathOf(shape));
+    for (let i = 0; i < 6; i++) m.drawImage(mask, 0, 0);
+    const part = (src, op) => { const c = copyOf(src), g = c.getContext("2d"); g.globalCompositeOperation = op; g.drawImage(mask, 0, 0); return c; };
+    const full = part(canvas, "destination-in"), rest = part(canvas, "destination-out");
+    rest.getContext("2d").drawImage(part(shape.under, "destination-in"), 0, 0);
+    const d = full.getContext("2d").getImageData(0, 0, full.width, full.height).data;
+    let x1 = full.width, y1 = full.height, x2 = -1, y2 = -1;
     for (let i = 3; i < d.length; i += 4) if (d[i]) { const p = i >> 2, a = p % full.width, b = (p / full.width) | 0; x1 = Math.min(x1, a); x2 = Math.max(x2, a); y1 = Math.min(y1, b); y2 = Math.max(y2, b); }
+    if (x2 < 0) return found(x, y);
     const obj = document.createElement("canvas"); obj.width = x2 - x1 + 1; obj.height = y2 - y1 + 1; obj.getContext("2d").drawImage(full, -x1, -y1);
-    return { obj, rest: without(hit), x: x1, y: y1, w: obj.width, h: obj.height, rec: hit };
+    return { obj, rest, x: x1, y: y1, w: obj.width, h: obj.height, rec: shape };
   };
   // After a move or resize, the remembered points follow. A rotated shape becomes a plain drawing.
-  window.addEventListener("pointerdown", () => { before = null; setTimeout(() => { if (sel && sel.rec) before = { x: sel.x, y: sel.y, w: sel.w, h: sel.h }; }); }, true);
-  window.addEventListener("pointerup", () => {
-    if (!before || !sel || !sel.rec) return;
-    const r = sel.rec, b = before, d = pxRatio(); before = null;
-    if (Math.abs(b.x - sel.x) + Math.abs(b.y - sel.y) + Math.abs(b.w - sel.w) < 2 && !sel.rot) return;
-    if (sel.rot) { layers[cur].shapes = list().filter(s => s !== r); target = null; return; }
+  window.shapeMoved = (sel, b) => {
+    const r = sel.rec, d = pxRatio();
+    if (sel.rot) { layers[cur].shapes = list().filter(s => s !== r); target = null; sel.rec = null; return; }
     r.pts = r.pts.map(p => ({ ...p, x: (sel.x + (p.x * d - b.x) * sel.w / b.w) / d, y: (sel.y + (p.y * d - b.y) * sel.h / b.h) / d }));
-    r.under = copyOf(sel.rest); sel = null; drawBox();
+    r.under = copyOf(sel.rest); target = r;
+  };
+
+  window.addEventListener("click", e => {
+    const d = e.target.closest?.(".linepop [data-d]")?.dataset.d;
+    if (!d) return;
+    const r = list().length;
+    if (d !== "none") return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    document.querySelector(".linepop").hidden = true;
+    if (r) {
+      // A shape drawn with no stroke gets a solid one on the first tap.
+      edit(x => { if (x.dash === "none") { x.dash = "solid"; x.off = false; } else x.off = !x.off; });
+      return setStatus("Stroke on / off — tap ✕ to switch");
+    }
+    window.dashStyle = window.dashStyle === "none" ? "solid" : "none";
+    setStatus(window.dashStyle === "none" ? "Next shape: no stroke" : "Next shape: with stroke");
   }, true);
+
+  const recolour = recolourExistingStrokeAt;
+  recolourExistingStrokeAt = point => {
+    const d = pxRatio(), r = [...list()].reverse().find(r => !r.off && image({ ...r, filled: false, hide: false, dash: "solid", pt: Math.max(r.pt, 14) }).getContext("2d").getImageData(Math.round(point.x * d), Math.round(point.y * d), 1, 1).data[3] > 0);
+    const done = recolour(point);
+    if (r) { r.set.strokeColor = strokeColor; r.grad = { ...r.grad, stroke: grad.stroke }; }
+    return done;
+  };
 
   const $id = id => document.getElementById(id);
   document.addEventListener("input", e => {
@@ -2716,15 +2781,15 @@ window.gradAt = (c, x, y, w, h, g) => {
       window.strokePt = pt; setTimeout(() => $id("sizeValue").textContent = pt + " pt");
       edit(r => r.pt = pt);
     } else if ((t.id === "color" || t.id === "fillColor") && tool !== "move") return;
-    else if (t.id === "color") edit(r => { r.set.strokeColor = t.value; r.grad.stroke = null; r.hide = false; });
-    else if (t.id === "fillColor" && target && target.set.tool !== "shape-line") edit(r => { r.fill = t.value; r.filled = true; r.grad.fill = null; });
+    else if (t.id === "color") edit(r => { r.set.strokeColor = t.value; r.grad.stroke = null; r.hide = false; r.off = false; });
+    else if (t.id === "fillColor" && target && target.set.tool !== "shape-line") edit(r => { r.fill = t.value; r.filled = true; r.grad.fill = null; }, true);
     else if (t.closest(".slim")) edit(r => r.pt = Number(t.value));
   }, true);
   document.addEventListener("change", e => { if (e.target.id === "hideStroke") edit(r => r.hide = e.target.checked); }, true);
   document.addEventListener("click", e => {
     const dash = e.target.dataset && e.target.dataset.d;
-    if (dash) edit(r => { r.dash = dash; if (dash === "none" && r.set.tool !== "shape-line") r.filled = true; });
-    else if (e.target.textContent === "Apply gradient" && tool === "move") setTimeout(() => edit(r => { r.grad = { ...grad }; if (grad.fill) r.filled = true; }));
+    if (dash) edit(r => { r.dash = dash; r.off = false; });
+    else if (e.target.textContent === "Apply gradient" && tool === "move") setTimeout(() => edit(r => { r.grad = { ...grad }; if (grad.fill) r.filled = true; }, true));
     else if (e.target.closest("#undoBtn,#redoBtn,#clearBtn,#newBtn")) { layers[cur].shapes = []; target = null; }
   }, true);
 })();
@@ -2800,6 +2865,6 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v62</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v66</div>
 </body>
 </html>
