@@ -261,6 +261,12 @@ body.sleek header { justify-content:flex-start !important; } body.sleek .brand {
 </style>
   <title>RR Sketch Book</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto&family=Poppins&family=Oswald&family=Playfair+Display&family=Lobster&family=Pacifico&family=Dancing+Script&family=Bebas+Neue&family=Caveat&family=Noto+Sans+Telugu&family=Noto+Serif+Telugu&family=Ramabhadra&family=Mandali&family=NTR&family=Gidugu&family=Suranna&family=Ponnala&family=Timmana&family=Mallanna&family=Dhurjati&family=Lakki+Reddy&family=Peddana&family=Ravi+Prakash&family=Sree+Krushnadevaraya&family=Tenali+Ramakrishna&family=Gurajada&family=Chathura&display=swap">
+<style>
+.pop:has(#layerBar){display:block;overflow-x:hidden;width:min(300px,calc(100vw - 130px))}
+.pop #layerBar{width:100%!important;box-sizing:border-box}
+.lrow{flex-wrap:wrap}
+#layerList .lrow button{padding:6px}
+</style>
 </head>
 <body>
 <header>
@@ -1827,6 +1833,8 @@ el("saveDlg").onclick = e => {
   // ----- Image menu -----
   const rasterOk = list => !list.some(l => l.text) || confirm("Text will become part of the picture and can no longer be edited. Continue?");
   function rotate(deg) {
+    if (layers[cur].locked) return alert("This layer is locked. Unlock it first.");
+    if (sel?.group) return window.groupTurn(deg);
     if (!rasterOk([layers[cur]])) return;
     const part = sel ? sel.obj : content(canvas) && cut(canvas, content(canvas));
     if (!part) return;
@@ -2331,7 +2339,7 @@ el("saveDlg").onclick = e => {
     if (sel.orig) return;
     Object.assign(sel, { orig: sel.obj, sx: sel.w / sel.obj.width, sy: sel.h / sel.obj.height, pad: 0, rot: 0, size0: brushSize, op0: opacity, alpha: 1, paint: null, saved: false });
   }
-  const save = () => { if (!sel.saved) { snapshot(); sel.saved = true; layers[cur].fills = []; } };
+  const save = () => { if (sel.saved) return; if (sel.group) window.groupSave(sel.group); else { snapshot(); layers[cur].fills = []; } sel.saved = true; };
   function rebuild() {
     const grow = Math.round((brushSize - sel.size0) / 2 * K()), r = Math.abs(grow), pad = Math.max(0, grow), o = sel.orig;
     const c = clone(make("canvas", { width: 1, height: 1 }), o.width + pad * 2, o.height + pad * 2), g = c.getContext("2d");
@@ -2352,7 +2360,21 @@ el("saveDlg").onclick = e => {
     const cx = sel.x + sel.w / 2, cy = sel.y + sel.h / 2;
     sel.obj = c; sel.pad = pad; sel.w = c.width * sel.sx; sel.h = c.height * sel.sy; sel.x = cx - sel.w / 2; sel.y = cy - sel.h / 2;
   }
+  // Draws every linked layer with the same move, turn and size.
+  function showGroup() {
+    for (const m of sel.group) {
+      const own = m.l === layers[cur], out = own ? canvas : blank(), g = out.getContext("2d");
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+      g.clearRect(0, 0, out.width, out.height); if (m.base) g.drawImage(m.base, 0, 0);
+      g.translate(sel.x + sel.w / 2, sel.y + sel.h / 2); g.rotate(sel.rot); g.imageSmoothingQuality = "high";
+      g.drawImage(m.crop, -sel.w / 2, -sel.h / 2, sel.w, sel.h); g.restore();
+      if (!own) m.l.px = out;
+    }
+    paint(under, layers.slice(0, cur)); paint(over, layers.slice(cur + 1)); syncView(); drawBox();
+  }
+  window.groupTurn = deg => { prepare(); sel.saved = false; save(); sel.rot += deg * Math.PI / 180; showGroup(); };
   function show() {
+    if (sel.group) return showGroup();
     raw(() => {
       ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(sel.rest, 0, 0);
       ctx.translate(sel.x + sel.w / 2, sel.y + sel.h / 2); ctx.rotate(sel.rot); ctx.globalAlpha = sel.alpha;
@@ -2366,6 +2388,11 @@ el("saveDlg").onclick = e => {
   document.body.append(dupBtn);
   dupBtn.onclick = () => {
     if (!sel) return;
+    if (sel.group) {
+      prepare(); sel.saved = false; save();
+      sel.group.forEach(m => m.base = copyOf(m.l === layers[cur] ? canvas : m.l.px));
+      sel.x += 24 * K(); sel.y += 24 * K(); return showGroup();
+    }
     prepare(); snapshot(); const original = sel; const off = 24 * K(), rot = sel.rot;
     sel = { ...sel, obj: clone(sel.obj), rest: clone(canvas), x: sel.x + off, y: sel.y + off, rot, saved: true, rec: null };
     const src = original.rec;
@@ -2373,6 +2400,11 @@ el("saveDlg").onclick = e => {
     show(); drawBox();
   };
   const removeSel = () => {
+    if (sel.group) {
+      prepare(); sel.saved = false; save();
+      sel.group.forEach(m => { m.crop = blank(); });
+      showGroup(); sel = null; return drawBox();
+    }
     snapshot(); raw(() => { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(sel.rest, 0, 0); });
     if (sel.rec) layers[cur].shapes = layers[cur].shapes.filter(x => x !== sel.rec);
     sel = null; drawBox();
@@ -2412,6 +2444,7 @@ el("saveDlg").onclick = e => {
         else if (Math.abs(dx * cos + dy * sin) <= sel.w / 2 && Math.abs(dy * cos - dx * sin) <= sel.h / 2) mode = "move";
       }
       if (!mode) { sel = pick(Math.round(p.x), Math.round(p.y)); if (sel) { prepare(); mode = "move"; } }
+      if (sel?.group) sel.saved = false;
       if (sel) drag = { mode, p, x: sel.x, y: sel.y, w: sel.w, h: sel.h, sx: sel.sx, sy: sel.sy, rot: sel.rot };
       drawBox();
     } else if (type === "pointermove" && drag && sel) {
@@ -2433,13 +2466,12 @@ el("saveDlg").onclick = e => {
       }
       show();
     } else {
-      if (type === "pointerup" && drag && sel && drag.mode === "move") window.groupShift(sel.x - drag.x, sel.y - drag.y);
       drag = null;
     }
   }, true);
 
   // Colour, gradient, size and opacity controls act on the selection.
-  const change = fn => { if (!sel || sel.rec || tool !== "move") return; prepare(); save(); fn(); rebuild(); show(); };
+  const change = fn => { if (!sel || sel.group || sel.rec || tool !== "move") return; prepare(); save(); fn(); rebuild(); show(); };
   document.addEventListener("input", e => {
     if (e.target.id === "fillColor" || e.target.id === "color") change(() => sel.paint = { a: e.target.value });
     else if (e.target.type === "range" && e.target.id !== "size" && !e.target.closest(".slim")) change(() => { if (opacity !== sel.op0) sel.alpha = opacity; });
@@ -2462,7 +2494,7 @@ el("saveDlg").onclick = e => {
       q("#moveBtn").click(); snapshot();
       sel = { ...clip, obj: clone(clip.obj), rest: clone(canvas) }; const rot = clip.rot; prepare(); sel.rot = rot; sel.saved = true; show();
     }],
-    ["Delete selection", () => { if (!need()) return; save(); raw(() => { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(sel.rest, 0, 0); }); sel = null; drawBox(); }]
+    ["Delete selection", () => { if (!need()) return; if (sel.group) return removeSel(); save(); raw(() => { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(sel.rest, 0, 0); }); sel = null; drawBox(); }]
   ]) { const b = make("button", { textContent: label }); b.onclick = () => { drop.hidden = true; run(); }; drop.append(b); }
 
   // ----- Stroke style for lines and shapes -----
@@ -2544,7 +2576,8 @@ el("saveDlg").onclick = e => {
       btn(l.name, false, () => { if (i !== cur) { park(); load(i); } });
       const flip = key => () => { l[key] = !l[key]; sel = null; drawBox(); showLayers(); };
       btn(l.hidden ? "🚫" : "👁", false, flip("hidden"));
-      btn(l.linked ? "🔗 Linked" : "🔗 Link", l.linked, () => { l.linked = !l.linked; showLayers(); });
+      btn(l.linked ? "🔗 Linked" : "🔗 Link", l.linked, () => { l.linked = !l.linked; sel = null; drawBox(); showLayers(); });
+      btn(l.locked ? "🔓 Unlock" : "🔒 Lock", l.locked, flip("locked"));
       list.append(row);
     });
   };
@@ -2686,22 +2719,77 @@ window.gradAt = (c, x, y, w, h, g) => {
   }, true);
 })();
 
-// On a linked layer the whole layer is picked up, so the group moves as one.
+// Linked layers: one selection box around all of them; every handle acts on all.
 (() => {
   const single = pick;
-  pick = (x, y) => {
-    const hit = single(x, y);
-    if (!hit || !layers[cur].linked) return hit;
-    const W = canvas.width, H = canvas.height, d = ctx.getImageData(0, 0, W, H).data;
-    let x1 = W, y1 = H, x2 = 0, y2 = 0;
-    for (let i = 3; i < d.length; i += 4) if (d[i]) { const p = i >> 2, a = p % W, b = (p / W) | 0; x1 = Math.min(x1, a); x2 = Math.max(x2, a); y1 = Math.min(y1, b); y2 = Math.max(y2, b); }
-    const obj = document.createElement("canvas"); obj.width = x2 - x1 + 1; obj.height = y2 - y1 + 1; obj.getContext("2d").drawImage(canvas, -x1, -y1);
-    layers[cur].shapes = [];
-    return { obj, rest: blank(), x: x1, y: y1, w: obj.width, h: obj.height };
+  const srcOf = i => i === cur ? canvas : layers[i].px;
+  const bounds = src => {
+    const c = blank(), g = c.getContext("2d"); g.drawImage(src, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let x1 = c.width, y1 = c.height, x2 = -1, y2 = -1;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 20) { const p = i >> 2, a = p % c.width, b = (p / c.width) | 0; x1 = Math.min(x1, a); x2 = Math.max(x2, a); y1 = Math.min(y1, b); y2 = Math.max(y2, b); }
+    return x2 < 0 ? null : { full: c, data: d, x1, y1, x2, y2 };
   };
+  pick = (x, y) => {
+    const list = layers.map((l, i) => ({ l, i, b: l.linked && !l.locked && !l.hidden && !l.text && srcOf(i) ? bounds(srcOf(i)) : null })).filter(m => m.b);
+    const W = canvas.width, r = Math.round(8 * W / Math.max(1, canvas.clientWidth));
+    const touches = m => { for (let j = -r; j <= r; j += 2) for (let k = -r; k <= r; k += 2) { const a = x + k, b = y + j; if (a >= 0 && b >= 0 && a < W && b < canvas.height && m.b.data[(b * W + a) * 4 + 3] > 20) return true; } return false; };
+    const hit = list.length > 1 && [...list].reverse().find(touches);
+    if (!hit) return single(x, y);
+    if (!list.some(m => m.i === cur)) { park(); load(hit.i); }
+    const x1 = Math.min(...list.map(m => m.b.x1)), y1 = Math.min(...list.map(m => m.b.y1));
+    const w = Math.max(...list.map(m => m.b.x2)) - x1 + 1, h = Math.max(...list.map(m => m.b.y2)) - y1 + 1;
+    const obj = document.createElement("canvas"); obj.width = w; obj.height = h;
+    const group = list.map(m => {
+      const crop = document.createElement("canvas"); crop.width = w; crop.height = h;
+      crop.getContext("2d").drawImage(m.b.full, -x1, -y1);
+      obj.getContext("2d").drawImage(crop, 0, 0);
+      return { l: m.l, crop, base: null };
+    });
+    return { obj, rest: blank(), x: x1, y: y1, w, h, group };
+  };
+
+  // Undo / Redo take back a group change on all its layers together.
+  const done = [], undone = [];
+  const stack = (l, key) => l === layers[cur] ? (key === "h" ? history : redoHistory) : l[key];
+  window.groupSave = group => {
+    const entry = group.map(m => {
+      if (m.l === layers[cur]) snapshot(); else { m.l.h.push(m.l.px.toDataURL("image/png")); m.l.r = []; }
+      m.l.fills = []; m.l.shapes = [];
+      return { l: m.l, data: stack(m.l, "h").at(-1) };
+    });
+    done.push(entry); undone.length = 0;
+  };
+  const set = (l, data) => {
+    if (l === layers[cur]) return restore(data);
+    const img = new Image();
+    img.onload = () => { const c = blank(); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); l.px = c; showLayers(); };
+    img.src = data;
+  };
+  for (const [id, from, to, key, other] of [["undoBtn", done, undone, "h", "r"], ["redoBtn", undone, done, "r", "h"]]) {
+    const button = document.getElementById(id), plain = button.onclick;
+    button.onclick = () => {
+      const entry = from.at(-1);
+      const match = entry && entry.some(m => m.l === layers[cur]) && entry.every(m => layers.includes(m.l) && stack(m.l, key).at(-1) === m.data);
+      if (!match) return plain();
+      from.pop();
+      to.push(entry.map(m => {
+        const data = (m.l === layers[cur] ? canvas : m.l.px).toDataURL("image/png");
+        stack(m.l, other).push(data); set(m.l, stack(m.l, key).pop());
+        return { l: m.l, data };
+      }));
+      setStatus(id === "undoBtn" ? "Undo (linked layers)" : "Redo (linked layers)");
+    };
+  }
+
+  // A locked layer cannot be cleared or deleted.
+  window.addEventListener("click", e => {
+    if (!layers[cur].locked || !e.target.closest("#clearBtn,#layerDel")) return;
+    e.stopImmediatePropagation(); e.preventDefault(); alert("This layer is locked. Unlock it first.");
+  }, true);
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v59</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v60</div>
 </body>
 </html>
