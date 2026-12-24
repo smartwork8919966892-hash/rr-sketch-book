@@ -6,7 +6,7 @@
   bar.innerHTML = btn("bold", "<b>B</b>") + btn("italic", "<i>I</i>") + btn("underline", "<u>U</u>") + '<select class="fontsel" title="Font"><option value="">Font ▾</option><optgroup label="English"><option>Arial</option><option>Times New Roman</option><option>Courier New</option><option>Roboto</option><option>Poppins</option><option>Oswald</option><option>Playfair Display</option><option>Lobster</option><option>Pacifico</option><option>Dancing Script</option><option>Bebas Neue</option><option>Caveat</option></optgroup><optgroup label="తెలుగు"><option>Noto Sans Telugu</option><option>Noto Serif Telugu</option><option>Ramabhadra</option><option>Mandali</option><option>NTR</option><option>Gidugu</option><option>Suranna</option><option>Ponnala</option><option>Timmana</option><option>Mallanna</option><option>Dhurjati</option><option>Lakki Reddy</option><option>Peddana</option><option>Ravi Prakash</option><option>Sree Krushnadevaraya</option><option>Tenali Ramakrishna</option><option>Gurajada</option><option>Chathura</option></optgroup></select>' +
     btn("minus", "A−") + btn("plus", "A+") + btn("left", "⇤") + btn("center", "↔") + btn("right", "⇥") + btn("justify", "☰") +
     ["#111111", "#e11d1d", "#1565d8", "#14933b", "#f4ad19", "#ffffff"].map(c => `<button data-c="${c}" style="background:${c};width:28px;height:30px"></button>`).join("") +
-    btn("Color", "RGB/CMYK") + btn("Outline", "Outline") + btn("Shadow", "Shadow") + btn("Gradient", "Gradient") + btn("lsm", "AV−") + btn("lsp", "AV+") + btn("lhm", "↕−") + btn("lhp", "↕+") + btn("dup", "Copy") + btn("ok", "✓ Done") + btn("no", "✕") + btn("del", "🗑");
+    btn("Color", "RGB/CMYK") + btn("Outline", "Outline") + btn("Shadow", "Shadow") + btn("Gradient", "Gradient") + btn("lsm", "AV−") + btn("lsp", "AV+") + btn("lhm", "↕−") + btn("lhp", "↕+") + btn("sxm", "Condense") + btn("sxp", "Expand") + btn("dup", "Copy") + btn("ok", "✓ Done") + btn("no", "✕") + btn("del", "🗑");
   const frame = document.createElement("div"); frame.className = "textframe"; frame.hidden = true; frame.innerHTML = "<i></i><i></i>";
   document.getElementById("stage").append(bar); area.append(frame);
 
@@ -20,7 +20,7 @@
     const base = m.getBoundingClientRect(), k = scaleOf(t), walker = document.createTreeWalker(m, NodeFilter.SHOW_TEXT);
     ctx.save(); ctx.clearRect(0, 0, area.clientWidth, area.clientHeight);
     ctx.globalAlpha = t.opacity; ctx.globalCompositeOperation = "source-over"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
-    ctx.translate((t.x + base.width / 2) * k, (t.y + base.height / 2) * k); ctx.rotate(t.rot || 0); ctx.scale(k, k); ctx.translate(-base.width / 2, -base.height / 2);
+    ctx.translate((t.x + base.width / 2) * k, (t.y + base.height / 2) * k); ctx.rotate(t.rot || 0); ctx.scale(k * (t.sx || 1), k); ctx.translate(-base.width / 2, -base.height / 2);
     ctx.letterSpacing = (t.ls || 0) + "px";
     let fade = null;
     if (t.color2) { const r = (t.ga || 0) * Math.PI / 180, c = Math.cos(r), n = Math.sin(r), half = (Math.abs(c) * base.width + Math.abs(n) * base.height) / 2, x = base.width / 2, y = base.height / 2;
@@ -61,7 +61,7 @@
     if (frame.hidden) { if (!picked) mode = null; fx.hidden = true; return; }
     frame.style.transform = `rotate(${t.rot || 0}rad)`; if (mode) fx.hidden = false;
     const k = scaleOf(t);
-    Object.assign(frame.style, { left: t.x * k + "px", top: t.y * k + "px", width: t.bw * k + "px", height: t.h * k + "px" });
+    Object.assign(frame.style, { left: (t.x + t.bw * (1 - (t.sx || 1)) / 2) * k + "px", top: t.y * k + "px", width: t.bw * (t.sx || 1) * k + "px", height: t.h * k + "px" });
   }
   function open(t, index) {
     const box = document.createElement("div"); box.className = "typebox"; box.contentEditable = "true"; box.innerHTML = t.html; boxCss(box, t);
@@ -163,11 +163,12 @@
   function effect(a, t) {
     if (a === "lsm" || a === "lsp") t.ls = Math.max(-3, Math.min(30, (t.ls || 0) + (a === "lsp" ? 1 : -1)));
     else if (a === "lhm" || a === "lhp") t.lh = Math.max(0.8, Math.min(3, Math.round(((t.lh || 1.3) + (a === "lhp" ? 0.1 : -0.1)) * 10) / 10));
+    else if (a === "sxm" || a === "sxp") t.sx = Math.max(0.4, Math.min(2.5, Math.round(((t.sx || 1) + (a === "sxp" ? 0.1 : -0.1)) * 10) / 10));
     else return false;
     return true;
   }
   // Point turned back into the text box's own (unrotated) space, in screen pixels of the canvas.
-  const local = (t, p) => { const k = scaleOf(t), w = t.bw * k, h = t.h * k, cx = t.x * k + w / 2, cy = t.y * k + h / 2, r = -(t.rot || 0), dx = p.x - cx, dy = p.y - cy;
+  const local = (t, p) => { const k = scaleOf(t), w = t.bw * k * (t.sx || 1), h = t.h * k, cx = t.x * k + t.bw * k / 2, cy = t.y * k + h / 2, r = -(t.rot || 0), dx = p.x - cx, dy = p.y - cy;
     return { x: dx * Math.cos(r) - dy * Math.sin(r), y: dx * Math.sin(r) + dy * Math.cos(r), w: w / 2, h: h / 2, cx, cy }; };
   function duplicate() {
     const copy = { ...layers[cur].text };

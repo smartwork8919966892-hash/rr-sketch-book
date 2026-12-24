@@ -56,7 +56,7 @@ input[type=color] { width:25px; height:23px; border:1px solid #657087; border-ra
 .history-actions { display:flex; align-items:center; justify-content:flex-end; gap:7px; min-width:0; }
 .history-actions button { width:31px; min-width:31px; height:29px; min-height:29px; padding:0; border-radius:5px; background:#343d50; font-size:17px; line-height:1; }
 #canvasArea { position:relative; background:#fff; width:100%; height:min(70vh,780px); min-height:360px; border-radius:5px; overflow:hidden; box-shadow:0 4px 20px #0005; touch-action:none; }
-#drawingCanvas { display:block; touch-action:none; cursor:crosshair; transform-origin:50% 50%; }
+#drawingCanvas { display:block; touch-action:none; cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='5' fill='none' stroke='white' stroke-width='3'/%3E%3Ccircle cx='8' cy='8' r='5' fill='none' stroke='black'/%3E%3C/svg%3E") 8 8, crosshair; transform-origin:50% 50%; }
 /* Arrow cursor marks the exact point where the selected fill colour will be applied. */
 #drawingCanvas.bucket-cursor { cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 2 L3 23 L9 17 L13 26 L17 24 L13 15 L22 15 Z' fill='white' stroke='%23111827' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 2 2, crosshair; }
 /* Touch precision pointer: the arrow tip sits above the finger, leaving the target visible. */
@@ -1838,8 +1838,27 @@ el("saveDlg").onclick = e => {
       if (selecting && type === "pointerup") lift(r);
     }
   }, true);
+  let before = null;
+  window.addEventListener("pointerdown", e => {
+    if (!area.contains(e.target)) return;
+    document.querySelectorAll(".pop").forEach(p => p.hidden = true);
+    before = String(tool).startsWith("shape-") ? copyOf(canvas) : null;
+  }, true);
+  window.addEventListener("pointerup", () => setTimeout(() => {
+    const old = before; before = null; if (!old) return;
+    const w = canvas.width, h = canvas.height, a = old.getContext("2d").getImageData(0, 0, w, h).data, now = canvas.getContext("2d").getImageData(0, 0, w, h);
+    const d = now.data; let l = w, t = h, r = -1, b = -1;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i] === a[i] && d[i + 1] === a[i + 1] && d[i + 2] === a[i + 2] && d[i + 3] === a[i + 3]) { d[i + 3] = 0; continue; }
+      const x = i / 4 % w, y = i / 4 / w | 0; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y);
+    }
+    if (r < 0) return;
+    const full = document.createElement("canvas"); full.width = w; full.height = h; full.getContext("2d").putImageData(now, 0, 0);
+    const box = { x: l, y: t, w: r - l + 1, h: b - t + 1 };
+    q("#moveBtn").click(); sel = { obj: cut(full, box), rest: old, ...box }; drawBox();
+  }, 0));
   function lift(r) {
-    if (layers[cur].text) return alert("This is a text layer. Use Move to move or resize text.");
+    if (layers[cur].text) return window.pickText();
     const k = canvas.width / area.clientWidth, tap = r.w < 6 && r.h < 6;
     const region = tap ? { x: 0, y: 0, w: canvas.width, h: canvas.height } : { x: Math.max(0, Math.round(r.x * k)), y: Math.max(0, Math.round(r.y * k)), w: Math.round(r.w * k), h: Math.round(r.h * k) };
     if (region.w < 1 || region.h < 1) return;
@@ -2043,7 +2062,7 @@ el("saveDlg").onclick = e => {
   bar.innerHTML = btn("bold", "<b>B</b>") + btn("italic", "<i>I</i>") + btn("underline", "<u>U</u>") + '<select class="fontsel" title="Font"><option value="">Font ▾</option><optgroup label="English"><option>Arial</option><option>Times New Roman</option><option>Courier New</option><option>Roboto</option><option>Poppins</option><option>Oswald</option><option>Playfair Display</option><option>Lobster</option><option>Pacifico</option><option>Dancing Script</option><option>Bebas Neue</option><option>Caveat</option></optgroup><optgroup label="తెలుగు"><option>Noto Sans Telugu</option><option>Noto Serif Telugu</option><option>Ramabhadra</option><option>Mandali</option><option>NTR</option><option>Gidugu</option><option>Suranna</option><option>Ponnala</option><option>Timmana</option><option>Mallanna</option><option>Dhurjati</option><option>Lakki Reddy</option><option>Peddana</option><option>Ravi Prakash</option><option>Sree Krushnadevaraya</option><option>Tenali Ramakrishna</option><option>Gurajada</option><option>Chathura</option></optgroup></select>' +
     btn("minus", "A−") + btn("plus", "A+") + btn("left", "⇤") + btn("center", "↔") + btn("right", "⇥") + btn("justify", "☰") +
     ["#111111", "#e11d1d", "#1565d8", "#14933b", "#f4ad19", "#ffffff"].map(c => `<button data-c="${c}" style="background:${c};width:28px;height:30px"></button>`).join("") +
-    btn("Color", "RGB/CMYK") + btn("Outline", "Outline") + btn("Shadow", "Shadow") + btn("Gradient", "Gradient") + btn("lsm", "AV−") + btn("lsp", "AV+") + btn("lhm", "↕−") + btn("lhp", "↕+") + btn("dup", "Copy") + btn("ok", "✓ Done") + btn("no", "✕") + btn("del", "🗑");
+    btn("Color", "RGB/CMYK") + btn("Outline", "Outline") + btn("Shadow", "Shadow") + btn("Gradient", "Gradient") + btn("lsm", "AV−") + btn("lsp", "AV+") + btn("lhm", "↕−") + btn("lhp", "↕+") + btn("sxm", "Condense") + btn("sxp", "Expand") + btn("dup", "Copy") + btn("ok", "✓ Done") + btn("no", "✕") + btn("del", "🗑");
   const frame = document.createElement("div"); frame.className = "textframe"; frame.hidden = true; frame.innerHTML = "<i></i><i></i>";
   document.getElementById("stage").append(bar); area.append(frame);
 
@@ -2057,7 +2076,7 @@ el("saveDlg").onclick = e => {
     const base = m.getBoundingClientRect(), k = scaleOf(t), walker = document.createTreeWalker(m, NodeFilter.SHOW_TEXT);
     ctx.save(); ctx.clearRect(0, 0, area.clientWidth, area.clientHeight);
     ctx.globalAlpha = t.opacity; ctx.globalCompositeOperation = "source-over"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
-    ctx.translate((t.x + base.width / 2) * k, (t.y + base.height / 2) * k); ctx.rotate(t.rot || 0); ctx.scale(k, k); ctx.translate(-base.width / 2, -base.height / 2);
+    ctx.translate((t.x + base.width / 2) * k, (t.y + base.height / 2) * k); ctx.rotate(t.rot || 0); ctx.scale(k * (t.sx || 1), k); ctx.translate(-base.width / 2, -base.height / 2);
     ctx.letterSpacing = (t.ls || 0) + "px";
     let fade = null;
     if (t.color2) { const r = (t.ga || 0) * Math.PI / 180, c = Math.cos(r), n = Math.sin(r), half = (Math.abs(c) * base.width + Math.abs(n) * base.height) / 2, x = base.width / 2, y = base.height / 2;
@@ -2098,13 +2117,14 @@ el("saveDlg").onclick = e => {
     if (frame.hidden) { if (!picked) mode = null; fx.hidden = true; return; }
     frame.style.transform = `rotate(${t.rot || 0}rad)`; if (mode) fx.hidden = false;
     const k = scaleOf(t);
-    Object.assign(frame.style, { left: t.x * k + "px", top: t.y * k + "px", width: t.bw * k + "px", height: t.h * k + "px" });
+    Object.assign(frame.style, { left: (t.x + t.bw * (1 - (t.sx || 1)) / 2) * k + "px", top: t.y * k + "px", width: t.bw * (t.sx || 1) * k + "px", height: t.h * k + "px" });
   }
+  window.pickText = () => { document.getElementById("moveBtn").click(); picked = true; showFrame(); };
   function open(t, index) {
     const box = document.createElement("div"); box.className = "typebox"; box.contentEditable = "true"; box.innerHTML = t.html; boxCss(box, t);
     const k = scaleOf(t);
     Object.assign(box.style, { left: t.x * k + "px", top: t.y * k + "px", transform: `scale(${k})`, opacity: t.opacity, minWidth: "20px", minHeight: "1.3em" });
-    area.append(box); window.typing = true; edit = { box, t: { ...t }, index }; bar.hidden = !(index !== null && tool === "move"); frame.hidden = true;
+    if (!t.para) box.style.outline = "none"; area.append(box); window.typing = true; edit = { box, t: { ...t }, index }; bar.hidden = !(index !== null && tool === "move"); frame.hidden = true;
     if (index !== null) ctx.save(), ctx.setTransform(1, 0, 0, 1, 0, 0), ctx.clearRect(0, 0, canvas.width, canvas.height), ctx.restore();
     box.focus();
   }
@@ -2114,7 +2134,7 @@ el("saveDlg").onclick = e => {
     edit = null; range = null; box.remove(); bar.hidden = true; window.typing = false;
     if (index === null) {
       if (!keep || remove || empty) return;
-      t.html = html; document.getElementById("layerAdd").click(); layers[cur].text = t; paintText(t);
+      t.html = html; document.getElementById("layerAdd").click(); layers[cur].text = t; paintText(t); setTimeout(() => window.pickText(), 0);
     } else if (remove || (keep && empty)) {
       layers[cur].text = null;
       if (layers.length > 1) { layers.splice(cur, 1); load(Math.max(0, cur - 1)); }
@@ -2166,7 +2186,7 @@ el("saveDlg").onclick = e => {
     const v = colorOf(t, key), c = rgb(v);
     const radio = n => `<label><input type="radio" name="sys" data-sys="${n}" ${sys === n ? "checked" : ""}>${n.toUpperCase()}</label>`;
     const four = kept && kept.hex === hex(c) ? kept.v : cmyk(c);
-    h += `<i style="background:${hex(c)};height:22px;width:100%"></i><div style="display:flex;gap:16px">${radio("rgb")}${radio("cmyk")}</div>`;
+    h += `<i style="background:${hex(c)};height:22px;width:100%"></i><div style="display:grid;grid-template-columns:repeat(8,1fr);gap:3px">${["#000000","#ffffff","#808080","#7b4a12","#e11d1d","#ff6b00","#f4ad19","#ffe600","#14933b","#8bd61f","#00b8a9","#00a8ff","#1565d8","#1b1f7a","#7b2cbf","#ff3d8b"].map(x => `<button data-chip="${x}" style="background:${x};min-height:24px;padding:0;border:1px solid #888"></button>`).join("")}</div><div style="display:flex;gap:16px">${radio("rgb")}${radio("cmyk")}</div>`;
     h += sys === "rgb" ? ["R", "G", "B"].map((n, i) => slide("rgb" + i, n, c[i], 0, 255)).join("") : ["C", "M", "Y", "K"].map((n, i) => slide("cmyk" + i, n, four[i], 0, 100)).join("");
     const top = fx.scrollTop; fx.innerHTML = h; fx.hidden = false; fx.scrollTop = top;
   }
@@ -2174,7 +2194,8 @@ el("saveDlg").onclick = e => {
   fx.onclick = e => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.col) { key = b.dataset.col; panel(); } else { mode = null; fx.hidden = true; }
+    if (b.dataset.chip) { const t = layers[cur].text; setColor(t, b.dataset.chip); if (key === "shC") t.sh.on = true; paintText(t); panel(); showFrame(); }
+    else if (b.dataset.col) { key = b.dataset.col; panel(); } else { mode = null; fx.hidden = true; }
   };
   fx.oninput = e => {
     const t = layers[cur].text, el = e.target, id = el.dataset.k, v = +el.value;
@@ -2200,11 +2221,12 @@ el("saveDlg").onclick = e => {
   function effect(a, t) {
     if (a === "lsm" || a === "lsp") t.ls = Math.max(-3, Math.min(30, (t.ls || 0) + (a === "lsp" ? 1 : -1)));
     else if (a === "lhm" || a === "lhp") t.lh = Math.max(0.8, Math.min(3, Math.round(((t.lh || 1.3) + (a === "lhp" ? 0.1 : -0.1)) * 10) / 10));
+    else if (a === "sxm" || a === "sxp") t.sx = Math.max(0.4, Math.min(2.5, Math.round(((t.sx || 1) + (a === "sxp" ? 0.1 : -0.1)) * 10) / 10));
     else return false;
     return true;
   }
   // Point turned back into the text box's own (unrotated) space, in screen pixels of the canvas.
-  const local = (t, p) => { const k = scaleOf(t), w = t.bw * k, h = t.h * k, cx = t.x * k + w / 2, cy = t.y * k + h / 2, r = -(t.rot || 0), dx = p.x - cx, dy = p.y - cy;
+  const local = (t, p) => { const k = scaleOf(t), w = t.bw * k * (t.sx || 1), h = t.h * k, cx = t.x * k + t.bw * k / 2, cy = t.y * k + h / 2, r = -(t.rot || 0), dx = p.x - cx, dy = p.y - cy;
     return { x: dx * Math.cos(r) - dy * Math.sin(r), y: dx * Math.sin(r) + dy * Math.cos(r), w: w / 2, h: h / 2, cx, cy }; };
   function duplicate() {
     const copy = { ...layers[cur].text };
@@ -2975,6 +2997,72 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v70</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v72</div>
+<script>
+(() => {
+  const btn = document.createElement("button"); btn.id = "posBtn"; btn.title = "Position"; btn.innerHTML = "▦<br>Position";
+  document.getElementById("moveBtn").after(btn);
+  const pan = document.createElement("div"); pan.className = "fxpanel pospanel"; pan.hidden = true;
+  pan.style.cssText = "position:fixed;left:56px;right:auto;top:auto;bottom:70px;width:230px;z-index:60";
+  const over = document.createElement("div"); over.style.cssText = "position:absolute;inset:0;z-index:40;touch-action:none"; over.hidden = true;
+  document.body.append(pan); area.append(over);
+  let many = false, picked = new Set();
+  const src = l => l === layers[cur] ? canvas : l.px;
+  function bounds(l) {
+    const c = src(l); if (!c) return null;
+    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let a = c.width, b = c.height, x = -1, y = -1;
+    for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) if (d[(j * c.width + i) * 4 + 3] > 40) { if (i < a) a = i; if (i > x) x = i; if (j < b) b = j; if (j > y) y = j; }
+    return x < 0 ? null : { l: a, t: b, r: x + 1, b: y + 1 };
+  }
+  const chosen = () => (many ? [...picked] : [layers[cur]]).filter(l => layers.includes(l) && !l.hidden && bounds(l));
+  function shift(l, dx, dy) {
+    dx = Math.round(dx); dy = Math.round(dy); if (!dx && !dy) return;
+    const c = src(l), out = blank(); out.width = c.width; out.height = c.height; out.getContext("2d").drawImage(c, dx, dy);
+    if (l === layers[cur]) { snapshot(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(out, 0, 0); ctx.restore(); }
+    else { l.h.push(l.px.toDataURL()); l.px = out; }
+    if (l.text) { l.text.x += dx * l.text.pw / canvas.width; l.text.y += dy * l.text.pw / canvas.width; }
+  }
+  function marks() {
+    over.innerHTML = "";
+    for (const l of chosen()) { const q = bounds(l), m = document.createElement("div");
+      m.style.cssText = `position:absolute;border:2px dashed #1565d8;pointer-events:none;left:${q.l / canvas.width * 100}%;top:${q.t / canvas.height * 100}%;width:${(q.r - q.l) / canvas.width * 100}%;height:${(q.b - q.t) / canvas.height * 100}%`;
+      over.append(m); }
+  }
+  function move(dx, dy) { chosen().forEach(l => shift(l, dx, dy)); showLayers(); if (many) marks(); }
+  // Align the selection as one group to the page.
+  function align(h, v) {
+    const all = chosen().map(bounds); if (!all.length) return setStatus("Nothing to align on this layer");
+    const l = Math.min(...all.map(q => q.l)), r = Math.max(...all.map(q => q.r)), t = Math.min(...all.map(q => q.t)), b = Math.max(...all.map(q => q.b));
+    move(h === null ? 0 : (canvas.width - (r - l)) * h - l, v === null ? 0 : (canvas.height - (b - t)) * v - t);
+  }
+  const acts = { "⇤ Left": [0, null], "↔ Center": [0.5, null], "Right ⇥": [1, null], "⤒ Top": [null, 0], "↕ Middle": [null, 0.5], "Bottom ⤓": [null, 1] };
+  function draw() {
+    pan.innerHTML = `<b>Position (page)</b><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">${Object.keys(acts).map(n => `<button data-p="${n}">${n}</button>`).join("")}</div>
+      <label><input type="checkbox" data-many ${many ? "checked" : ""}> Select more (${picked.size})</label>
+      <div style="display:flex;gap:4px">${["←", "↑", "↓", "→"].map(n => `<button data-n="${n}">${n}</button>`).join("")}<button data-x>✕</button></div>`;
+    over.hidden = !many; if (many) marks();
+  }
+  btn.onclick = () => { pan.hidden = !pan.hidden; if (pan.hidden) { many = false; over.hidden = true; } else draw(); };
+  pan.onchange = e => { if (!e.target.matches("[data-many]")) return; many = e.target.checked; picked = new Set(many && bounds(layers[cur]) ? [layers[cur]] : []); draw(); };
+  pan.onclick = e => {
+    const d = e.target.dataset;
+    if (d.p) align(...acts[d.p]);
+    else if (d.n) { const [x, y] = { "←": [-1, 0], "→": [1, 0], "↑": [0, -1], "↓": [0, 1] }[d.n], s = canvas.width / 200; move(x * s, y * s); }
+    else if ("x" in d) { many = false; pan.hidden = over.hidden = true; }
+  };
+  let from = null;
+  const at = e => { const q = over.getBoundingClientRect(); return { x: (e.clientX - q.left) / q.width * canvas.width, y: (e.clientY - q.top) / q.height * canvas.height }; };
+  over.onpointerdown = e => { e.stopPropagation(); e.preventDefault(); from = at(e); over.setPointerCapture(e.pointerId); };
+  over.onpointerup = e => {
+    e.stopPropagation(); if (!from) return;
+    const p = at(e), dx = p.x - from.x, dy = p.y - from.y; from = null;
+    if (Math.hypot(dx, dy) > canvas.width / 80) return move(dx, dy);
+    const l = [...layers].reverse().find(l => { const q = !l.hidden && bounds(l); return q && p.x >= q.l && p.x <= q.r && p.y >= q.t && p.y <= q.b; });
+    if (l) picked.has(l) ? picked.delete(l) : picked.add(l);
+    draw();
+  };
+})();
+</script>
 </body>
 </html>
