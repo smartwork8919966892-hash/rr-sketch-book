@@ -1566,7 +1566,9 @@ function exportAs(as) {
   const parts = png ? pngWith300(r.bytes) : as === "jpg" ? jpgWith300(r.bytes) : pdfOf(r);
   const blob = new Blob(parts, { type: png ? "image/png" : as === "jpg" ? "image/jpeg" : "application/pdf" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${sketchName() || "RR-Sketch-" + Date.now()}.${as}`;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  const h = window.fileHandle; window.fileHandle = null;
+  if (h) h.createWritable().then(async w => { await w.write(blob); await w.close(); }).catch(() => alert("Could not save the file."));
+  else { document.body.appendChild(a); a.click(); a.remove(); } setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   setStatus(`${as.toUpperCase()} saved: ${r.w} × ${r.h} px`);
 }
 el("saveBtn").onclick = () => el("saveDlg").showModal();
@@ -1702,7 +1704,7 @@ el("saveDlg").onclick = e => {
     File: [["New", () => { fresh(); q("#newBtn").click(); }], ["Open", () => q("#galleryBtn").click()],
       ["Import image…", () => file.click()], ["Export…", dlg],
       ["Close", () => { if (confirm("Close this drawing? Unsaved work will be lost.")) { fresh(); currentSketchId = null; resetLayers(); resetView(); } }]],
-    Save: [["Save", () => saveSketch()], ["Save as…", () => { currentSketchId = null; dlg(); }]],
+    Save: [["Save", dlg], ["Save as…", () => { currentSketchId = null; dlg(); }]],
     Layers: [["Layer up", () => q("#layerUp").click()], ["Layer down", () => q("#layerDown").click()], ["Add layer", () => q("#layerAdd").click()], ["Delete layer", () => q("#layerDel").click()]],
     View: [["Zoom in", () => setZoom(zoom * 1.25)], ["Zoom out", () => setZoom(zoom / 1.25)], ["Fit to page", () => { resetView(); fitPage(); }], ["Grid: show / hide", () => window.toggleGrid()]]
   };
@@ -1954,7 +1956,7 @@ el("saveDlg").onclick = e => {
   q("#fmt").onchange = rows; rows();
   dlg.onclick = null;
   q("#saveNo").onclick = () => dlg.close();
-  q("#saveOk").onclick = () => { dlg.close(); const f = q("#fmt").value; if (f === "gallery") saveSketch(); else save(f); };
+  q("#saveOk").onclick = () => { dlg.close(); const f = q("#fmt").value; if (f === "gallery") saveSketch(); else choose(f); };
   render = type => {
     const w = page ? Math.round(page[0] / 2.54 * dpi) : canvas.width, h = page ? Math.round(page[1] / 2.54 * dpi) : canvas.height;
     const c = blankLike(w, h), g = c.getContext("2d");
@@ -1964,6 +1966,18 @@ el("saveDlg").onclick = e => {
     const bytes = Uint8Array.from(atob(c.toDataURL(type, Number(q("#qual").value)).split(",")[1]), x => x.charCodeAt(0));
     return { bytes, w, h, c };
   };
+  async function choose(f) {
+    window.fileHandle = null;
+    if (window.showSaveFilePicker) {
+      const kinds = { jpg: ["JPG image", "image/jpeg"], png: ["PNG image", "image/png"], pdf: ["PDF document", "application/pdf"] };
+      try {
+        window.fileHandle = await showSaveFilePicker({ suggestedName: `${sketchName() || "RR-Sketch-" + Date.now()}.${f}`,
+          types: [f, ...Object.keys(kinds).filter(k => k !== f)].map(k => ({ description: kinds[k][0], accept: { [kinds[k][1]]: ["." + k] } })) });
+        const ext = window.fileHandle.name.split(".").pop().toLowerCase(); if (kinds[ext]) f = ext;
+      } catch (e) { if (e.name === "AbortError") return; }
+    }
+    save(f);
+  }
   async function save(f) {
     if (f !== "pdf" || mode !== "CMYK") return exportAs(f);
     if (!window.CompressionStream) return alert("This browser cannot write CMYK PDF. Open the app in Chrome.");
@@ -2859,6 +2873,7 @@ window.gradAt = (c, x, y, w, h, g) => {
       const under = mk(); under.getContext("2d").putImageData(strokeBaseImage, 0, 0);
       rec = { under, set: { ...set }, pts: smoothStrokePoints(activeStrokePoints).map(p => ({ ...p })), pt: window.strokePt || 3,
         dash: window.dashStyle || "solid", hide: !!window.strokeHidden, fill: fillColor, grad: { ...grad } };
+      if (window.shiftDown) rec.pts = proportion(rec.pts, set.tool);
       if (rec.dash === "none") rec.filled = true;
     }
     finish();
@@ -3013,7 +3028,7 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v80</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v82</div>
 <script>
 (() => {
   const btn = document.createElement("button"); btn.id = "posBtn"; btn.title = "Position"; btn.className = "rb"; btn.innerHTML = "<span>▦</span><small>Position</small>";
@@ -3130,8 +3145,12 @@ function proportion(points, kind) {
 }
 (() => {
   let clip = null;
-  const shift = e => window.shiftDown = e.shiftKey;
-  ["pointerdown", "pointermove", "pointerup", "keydown", "keyup"].forEach(n => window.addEventListener(n, shift, true));
+  // Once Shift is seen during a drag it stays on until the next press, so lifting the key first still gives a perfect shape.
+  let down = false;
+  window.addEventListener("pointerdown", e => { down = true; window.shiftDown = e.shiftKey; }, true);
+  window.addEventListener("pointermove", e => { if (down && e.shiftKey) window.shiftDown = true; }, true);
+  ["pointerup", "pointercancel"].forEach(n => window.addEventListener(n, () => down = false, true));
+  window.addEventListener("keydown", e => { if (e.key === "Shift" && down) window.shiftDown = true; }, true);
   window.addEventListener("keydown", e => {
     if (!(e.ctrlKey || e.metaKey) || window.typing || e.target.closest("input[type=text],input[type=number],textarea,[contenteditable=true],dialog")) return;
     const k = e.code.replace("Key", "").toLowerCase();
@@ -3150,6 +3169,46 @@ function proportion(points, kind) {
     } else return;
     e.preventDefault();
   });
+})();
+</script>
+<script>
+// One Undo / Redo history for every kind of change, 10 steps each way.
+(() => {
+  const LIMIT = 10, past = [], future = [];
+  let now = null, timer = 0;
+  const copy = c => { if (!c) return null; const o = document.createElement("canvas"); o.width = c.width; o.height = c.height; o.getContext("2d").drawImage(c, 0, 0); return o; };
+  const pix = c => c === canvas ? ctx : c.getContext("2d");
+  function hash(c) { if (!c || !c.width) return 0; const d = new Uint32Array(pix(c).getImageData(0, 0, c.width, c.height).data.buffer); let h = c.width; for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d[i], 16777619); return h; }
+  function read() {
+    const src = layers.map((l, i) => i === cur ? canvas : l.px);
+    const meta = layers.map(({ px, h, r, ...m }) => JSON.stringify(m));
+    const marks = src.map(hash), key = meta.join() + marks.join();
+    const list = src.map((c, i) => { const old = now && now.list.find(o => o.mark === marks[i]); return { meta: meta[i], mark: marks[i], img: old ? old.img : copy(c) }; });
+    return { key, list, cur, size: canvas.width + "x" + canvas.height };
+  }
+  function record() {
+    if (window.typing) return;
+    const next = read();
+    if (now && next.key !== now.key && next.size === now.size) { past.push(now); if (past.length > LIMIT) past.shift(); future.length = 0; }
+    now = next;
+  }
+  function go(from, to) {
+    clearTimeout(timer); record();
+    const s = from.pop(); if (!s) return setStatus("Nothing more");
+    to.push(now); now = s; sel = null; drawBox();
+    layers = s.list.map(o => ({ h: [], r: [], ...JSON.parse(o.meta), px: copy(o.img) })); cur = s.cur;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); if (s.list[cur].img) ctx.drawImage(s.list[cur].img, 0, 0); ctx.restore();
+    history = []; redoHistory = []; showLayers(); document.body.click();
+  }
+  window.addEventListener("click", e => {
+    const b = e.target.closest("#undoBtn,#redoBtn");
+    if (b) { e.stopImmediatePropagation(); b.id === "undoBtn" ? go(past, future) : go(future, past); }
+    else if (e.target.closest("#pOk")) { past.length = future.length = 0; now = null; }
+  }, true);
+  const later = () => { clearTimeout(timer); timer = setTimeout(record, 350); };
+  ["pointerdown", "keydown"].forEach(n => window.addEventListener(n, () => { if (timer) { clearTimeout(timer); timer = 0; record(); } }, true));
+  ["pointerup", "click", "change", "keyup"].forEach(n => window.addEventListener(n, later, true));
+  setTimeout(record, 500);
 })();
 </script>
 </body>
