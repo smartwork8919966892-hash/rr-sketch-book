@@ -301,8 +301,10 @@ body:has(#moveBtn.active) #canvasArea, body:has(#moveBtn.active) #canvasArea can
     <button class="tool" data-tool="wax" aria-label="Wax Pencil" title="Wax Pencil">🖍️<small>Crayon</small></button>
     <button class="tool" data-tool="charcoal" aria-label="Charcoal Pencil" title="Charcoal Pencil">🪨<small>Charcoal</small></button>
     <button class="tool" data-tool="oval" aria-label="Oval Brush" title="Oval Brush">✒️<small>Calli</small></button>
-    <button class="tool" data-tool="eraserSharp" aria-label="Sharp Eraser" title="Sharp Eraser">🧽<small>Eraser</small></button>
-    <button class="tool" data-tool="eraserFeather" aria-label="Feather Eraser" title="Feather Eraser">☁️<small>Soft</small></button>
+    <button class="tool" data-tool="eraserSharp" aria-label="Normal Eraser" title="Normal Eraser"><i style="display:inline-block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff 0 68%,transparent 70%)"></i><small>Normal</small></button>
+    <button class="tool" data-tool="eraserLow" aria-label="Feather Eraser Low" title="Feather Eraser Low"><i style="display:inline-block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff 0 50%,transparent 72%)"></i><small>Low</small></button>
+    <button class="tool" data-tool="eraserFeather" aria-label="Feather Eraser Medium" title="Feather Eraser Medium"><i style="display:inline-block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff 0 20%,transparent 72%)"></i><small>Medium</small></button>
+    <button class="tool" data-tool="eraserHigh" aria-label="Feather Eraser High" title="Feather Eraser High"><i style="display:inline-block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.8),transparent 72%)"></i><small>High</small></button>
     <button class="tool" data-tool="text" aria-label="Text" title="Text">🔤<small>Text</small></button>
     <button id="clearBtn" aria-label="Cleanup" title="Cleanup">🧹<small>Clear</small></button>
   </nav>
@@ -556,19 +558,21 @@ function drawBrushSegment(from, to) {
   const pressure = Math.max(0.25, Math.min(1, ((from.pressure || 0.72) + (to.pressure || 0.72)) / 2));
   const base = Math.max(0.8, brushSize * pressure);
 
-  if (tool === "eraserSharp" || tool === "eraserFeather") {
+  if (tool.startsWith("eraser")) {
     ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "destination-out";
     const width = Math.max(4, brushSize * 3);
     if (tool === "eraserSharp") {
       ctx.lineCap = "butt"; ctx.lineJoin = "round"; ctx.lineWidth = width;
       ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke();
     } else {
-      const radius = width * 0.72;
+      // [radius, solid core, middle strength, core strength]
+      const [reach, core, mid, peak] = { eraserLow: [0.6, 0.6, 0.8, 1], eraserFeather: [0.72, 0.12, 0.48, 0.95], eraserHigh: [0.95, 0, 0.18, 0.5] }[tool];
+      const radius = width * reach;
       const count = Math.max(1, Math.ceil(len / Math.max(1, radius * 0.18)));
       for (let i = 0; i <= count; i++) {
         const t = i / count, x = from.x + dx * t, y = from.y + dy * t;
-        const g = ctx.createRadialGradient(x, y, radius * 0.12, x, y, radius);
-        g.addColorStop(0, "rgba(0,0,0,0.95)"); g.addColorStop(0.58, "rgba(0,0,0,0.48)"); g.addColorStop(1, "rgba(0,0,0,0)");
+        const g = ctx.createRadialGradient(x, y, radius * core, x, y, radius);
+        g.addColorStop(0, `rgba(0,0,0,${peak})`); g.addColorStop(0.58, `rgba(0,0,0,${mid})`); g.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
       }
     }
@@ -870,10 +874,10 @@ function beginDrawingAt(p) {
     strokeColor: String(strokeColor || "#202020"),
     brushAngle
   };
-  strokeBaseImage = (tool === "eraserSharp" || tool === "eraserFeather") ? null : ctx.getImageData(0, 0, canvas.width, canvas.height);
+  strokeBaseImage = tool.startsWith("eraser") ? null : ctx.getImageData(0, 0, canvas.width, canvas.height);
   // Do not inject a fake diagonal first segment: it caused the flat brush tip
   // to begin with an unwanted straight mark before following the real angle.
-  if (tool === "eraserSharp" || tool === "eraserFeather") drawBrushSegment(p, p);
+  if (tool.startsWith("eraser")) drawBrushSegment(p, p);
 }
 function onPointerMove(e) {
   if (!pointers.has(e.pointerId)) return;
@@ -1165,7 +1169,7 @@ document.querySelectorAll(".tool").forEach(btn=>{
     document.getElementById("bucketBtn").classList.remove("active");
     document.getElementById("shapeSelect").value = "";
     document.querySelectorAll(".tool").forEach(b=>b.classList.toggle("active",b===btn));
-    const toolNames = { wax:"Wax Crayon", flat:"Flat Brush", charcoal:"Charcoal Pencil", oval:"Oval Brush", eraserSharp:"Sharp Eraser", eraserFeather:"Feather Eraser", text:"Text" };
+    const toolNames = { wax:"Wax Crayon", flat:"Flat Brush", charcoal:"Charcoal Pencil", oval:"Oval Brush", eraserSharp:"Sharp Eraser", eraserLow:"Feather Eraser Low", eraserFeather:"Feather Eraser Medium", eraserHigh:"Feather Eraser High", text:"Text" };
     setStatus(tool==="text"?"Tap canvas to add text":`${toolNames[tool] || (tool.charAt(0).toUpperCase()+tool.slice(1))} selected`);
     updateCanvasAngleButton();
   });
@@ -1591,7 +1595,7 @@ el("saveDlg").onclick = e => {
   }
   const tools = names => names.map(n => q(`[data-tool="${n}"]`));
   const brushes = group("✏️", "Pencil", tools(["pencil", "brush", "flat", "wax", "charcoal", "oval"]));
-  const erasers = group("🧽", "Erase", [...tools(["eraserSharp", "eraserFeather"]), q("#clearBtn")]);
+  const erasers = group("🧽", "Erase", [...tools(["eraserSharp", "eraserLow", "eraserFeather", "eraserHigh"]), q("#clearBtn")]);
   const text = q('[data-tool="text"]');
   const select = q("#shapeSelect");
   const shapes = group("◯", "Shape", [["line", "／ Line"], ["circle", "◯ Circle"], ["box", "□ Box"], ["triangle", "△ Triangle"]].map(([v, t]) => {
@@ -1619,7 +1623,7 @@ el("saveDlg").onclick = e => {
     for (const [btn, icon] of [[brushes, "✏️"], [erasers, "🧽"]]) {
       const pop = pops[btn === brushes ? 0 : 1], on = pop.querySelector(".tool.active");
       btn.classList.toggle("active", !!on);
-      btn.firstChild.textContent = on ? on.childNodes[0].textContent : icon;
+      const n = on && on.childNodes[0]; btn.firstChild.innerHTML = n ? n.outerHTML || n.textContent : icon;
     }
     shapes.classList.toggle("active", !!select.value);
   }
@@ -3000,7 +3004,7 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v77</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v78</div>
 <script>
 (() => {
   const btn = document.createElement("button"); btn.id = "posBtn"; btn.title = "Position"; btn.className = "rb"; btn.innerHTML = "<span>▦</span><small>Position</small>";
@@ -3082,7 +3086,7 @@ window.toggleGrid = () => {
 <script>
 // Round cursor that shows the real size of the pencil, eraser or line.
 (() => {
-  const widths = { pencil: 0.4, brush: 1.35, flat: 2.2, wax: 1.6, charcoal: 1.8, oval: 1.8, eraserSharp: 3, eraserFeather: 4.3, "shape-line": 1 };
+  const widths = { pencil: 0.4, brush: 1.35, flat: 2.2, wax: 1.6, charcoal: 1.8, oval: 1.8, eraserSharp: 3, eraserLow: 3.6, eraserFeather: 4.3, eraserHigh: 5.7, "shape-line": 1 };
   const ring = document.createElement("div");
   ring.style.cssText = "position:fixed;left:0;top:0;border:1px solid #000;box-shadow:0 0 0 1px #fff;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);z-index:50;box-sizing:border-box;display:none";
   document.body.append(ring);
@@ -3092,7 +3096,7 @@ window.toggleGrid = () => {
     document.body.classList.toggle("ringTool", !!k);
     if (!k || !p) return ring.style.display = "none";
     const zoomed = canvas.getBoundingClientRect().width / (canvas.width / pxRatio());
-    const d = Math.max(6, (tool === "eraserSharp" || tool === "eraserFeather" ? Math.max(4, brushSize * 3) * k / 3 : brushSize * k) * zoomed);
+    const d = Math.max(6, (tool.startsWith("eraser") ? Math.max(4, brushSize * 3) * k / 3 : brushSize * k) * zoomed);
     Object.assign(ring.style, { display: "block", left: p.x + "px", top: p.y + "px", width: d + "px", height: d + "px" });
   }
   const move = e => { at = canvas.contains(e.target) || (e.buttons && area.contains(e.target)) ? { x: e.clientX, y: e.clientY } : null; draw(at); };
