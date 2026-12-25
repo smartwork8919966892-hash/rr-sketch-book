@@ -57,10 +57,7 @@ input[type=color] { width:25px; height:23px; border:1px solid #657087; border-ra
 .history-actions button { width:31px; min-width:31px; height:29px; min-height:29px; padding:0; border-radius:5px; background:#343d50; font-size:17px; line-height:1; }
 #canvasArea { position:relative; background:#fff; width:100%; height:min(70vh,780px); min-height:360px; border-radius:5px; overflow:hidden; box-shadow:0 4px 20px #0005; touch-action:none; }
 #drawingCanvas { display:block; touch-action:none; cursor:crosshair; transform-origin:50% 50%; }
-body:has([data-tool="pencil"].active) #drawingCanvas,
-body:has([data-tool="eraserSharp"].active) #drawingCanvas,
-body:has([data-tool="eraserFeather"].active) #drawingCanvas,
-body:has(#shapeSelect option[value="line"]:checked) #drawingCanvas { cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='5' fill='none' stroke='white' stroke-width='3'/%3E%3Ccircle cx='8' cy='8' r='5' fill='none' stroke='black'/%3E%3C/svg%3E") 8 8, crosshair; }
+body.ringTool #drawingCanvas { cursor:none; }
 body:has([data-tool="text"].active) #drawingCanvas { cursor:text; }
 /* Arrow cursor marks the exact point where the selected fill colour will be applied. */
 #drawingCanvas.bucket-cursor { cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 2 L3 23 L9 17 L13 26 L17 24 L13 15 L22 15 Z' fill='white' stroke='%23111827' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 2 2, crosshair; }
@@ -3003,7 +3000,7 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v76</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v77</div>
 <script>
 (() => {
   const btn = document.createElement("button"); btn.id = "posBtn"; btn.title = "Position"; btn.className = "rb"; btn.innerHTML = "<span>▦</span><small>Position</small>";
@@ -3081,6 +3078,34 @@ window.toggleGrid = () => {
   g.style.backgroundSize = typeof page !== "undefined" && page ? `calc(100% / ${page[0]}) calc(100% / ${page[1]})` : "32px 32px";
   area.append(g);
 };
+</script>
+<script>
+// Round cursor that shows the real size of the pencil, eraser or line.
+(() => {
+  const widths = { pencil: 0.4, brush: 1.35, flat: 2.2, wax: 1.6, charcoal: 1.8, oval: 1.8, eraserSharp: 3, eraserFeather: 4.3, "shape-line": 1 };
+  const ring = document.createElement("div");
+  ring.style.cssText = "position:fixed;left:0;top:0;border:1px solid #000;box-shadow:0 0 0 1px #fff;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);z-index:50;box-sizing:border-box;display:none";
+  document.body.append(ring);
+  let at = null, timer = 0;
+  function draw(p) {
+    const k = widths[tool];
+    document.body.classList.toggle("ringTool", !!k);
+    if (!k || !p) return ring.style.display = "none";
+    const zoomed = canvas.getBoundingClientRect().width / (canvas.width / pxRatio());
+    const d = Math.max(6, (tool === "eraserSharp" || tool === "eraserFeather" ? Math.max(4, brushSize * 3) * k / 3 : brushSize * k) * zoomed);
+    Object.assign(ring.style, { display: "block", left: p.x + "px", top: p.y + "px", width: d + "px", height: d + "px" });
+  }
+  const move = e => { at = canvas.contains(e.target) || (e.buttons && area.contains(e.target)) ? { x: e.clientX, y: e.clientY } : null; draw(at); };
+  window.addEventListener("pointermove", move, true);
+  window.addEventListener("pointerdown", move, true);
+  window.addEventListener("pointerup", e => { if (e.pointerType === "touch") { at = null; draw(); } }, true);
+  // While the size slider moves, preview the circle in the middle of the page.
+  document.addEventListener("input", e => {
+    if (e.target.type !== "range") return;
+    setTimeout(() => { const q = canvas.getBoundingClientRect(); draw({ x: q.left + q.width / 2, y: q.top + q.height / 2 }); clearTimeout(timer); timer = setTimeout(() => draw(at), 900); });
+  }, true);
+  document.addEventListener("click", () => setTimeout(() => draw(at)));
+})();
 </script>
 </body>
 </html>
