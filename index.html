@@ -3067,7 +3067,7 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v85</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v86</div>
 <script>
 (() => {
   const btn = document.createElement("button"); btn.id = "posBtn"; btn.title = "Position"; btn.className = "rb"; btn.innerHTML = "<span>▦</span><small>Position</small>";
@@ -3263,7 +3263,8 @@ window.addEventListener("keydown", e => {
 <style>#layerList .lrow.on button { background:#1677ff; border-color:#fff; color:#fff; }</style>
 
 <style>
-.lrow.on button:first-child, .lrow.on button { background:#1565d8 !important; color:#fff !important; border:1px solid #fff !important; }
+.lrow.on button:not(:first-child):not(.active) { background:#31394b !important; color:#fff !important; border-color:transparent !important; }
+.lrow.on button:first-child, .lrow button.active { background:#8ecbff !important; color:#0b1b2b !important; border:1px solid #8ecbff !important; }
 button.now { background:#1565d8 !important; color:#fff !important; box-shadow:inset 0 0 0 2px #fff !important; }
 </style>
 <script>
