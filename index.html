@@ -302,9 +302,9 @@ body:has(#moveBtn.active) #canvasArea, body:has(#moveBtn.active) #canvasArea can
     <button class="tool" data-tool="charcoal" aria-label="Charcoal Pencil" title="Charcoal Pencil">🪨<small>Charcoal</small></button>
     <button class="tool" data-tool="oval" aria-label="Oval Brush" title="Oval Brush">✒️<small>Calli</small></button>
     <button class="tool" data-tool="eraserSharp" aria-label="Normal Eraser" title="Normal Eraser"><i style="display:inline-block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff 0 68%,transparent 70%)"></i><small>Normal</small></button>
-    <button class="tool" data-tool="eraserLow" aria-label="Feather Eraser Low" title="Feather Eraser Low"><i style="display:inline-block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff 0 50%,transparent 72%)"></i><small>Low</small></button>
-    <button class="tool" data-tool="eraserFeather" aria-label="Feather Eraser Medium" title="Feather Eraser Medium"><i style="display:inline-block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff 0 20%,transparent 72%)"></i><small>Medium</small></button>
-    <button class="tool" data-tool="eraserHigh" aria-label="Feather Eraser High" title="Feather Eraser High"><i style="display:inline-block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.8),transparent 72%)"></i><small>High</small></button>
+    <button class="tool" data-tool="eraserLow" aria-label="Feather Eraser Low" title="Feather Eraser Low"><i style="display:inline-block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff 0 8%,rgba(255,255,255,.7) 40%,transparent 72%)"></i><small>Low</small></button>
+    <button class="tool" data-tool="eraserFeather" aria-label="Feather Eraser Medium" title="Feather Eraser Medium"><i style="display:inline-block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.75),rgba(255,255,255,.35) 45%,transparent 72%)"></i><small>Medium</small></button>
+    <button class="tool" data-tool="eraserHigh" aria-label="Feather Eraser High" title="Feather Eraser High"><i style="display:inline-block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.45),rgba(255,255,255,.15) 45%,transparent 72%)"></i><small>High</small></button>
     <button class="tool" data-tool="text" aria-label="Text" title="Text">🔤<small>Text</small></button>
     <button id="clearBtn" aria-label="Cleanup" title="Cleanup">🧹<small>Clear</small></button>
   </nav>
@@ -566,13 +566,15 @@ function drawBrushSegment(from, to) {
       ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke();
     } else {
       // [radius, solid core, middle strength, core strength]
-      const [reach, core, mid, peak] = { eraserLow: [0.6, 0.6, 0.8, 1], eraserFeather: [0.72, 0.12, 0.48, 0.95], eraserHigh: [0.95, 0, 0.18, 0.5] }[tool];
+      const [reach, core, mid, peak] = { eraserLow: [0.95, 0, 0.18, 0.5], eraserFeather: [1.15, 0, 0.033, 0.077], eraserHigh: [1.4, 0, 0.015, 0.033] }[tool];
       const radius = width * reach;
       const count = Math.max(1, Math.ceil(len / Math.max(1, radius * 0.18)));
-      for (let i = 0; i <= count; i++) {
+      // Weaker stamps for short moves, so a slow stroke is as soft as a fast one.
+      const part = len < 0.01 ? 1 : len / count / Math.max(1, radius * 0.18), fade = a => 1 - Math.pow(1 - a, part);
+      for (let i = len < 0.01 ? 0 : 1; i <= (len < 0.01 ? 0 : count); i++) {
         const t = i / count, x = from.x + dx * t, y = from.y + dy * t;
         const g = ctx.createRadialGradient(x, y, radius * core, x, y, radius);
-        g.addColorStop(0, `rgba(0,0,0,${peak})`); g.addColorStop(0.58, `rgba(0,0,0,${mid})`); g.addColorStop(1, "rgba(0,0,0,0)");
+        g.addColorStop(0, `rgba(0,0,0,${fade(peak)})`); g.addColorStop(0.58, `rgba(0,0,0,${fade(mid)})`); g.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
       }
     }
@@ -3004,7 +3006,7 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v78</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v79</div>
 <script>
 (() => {
   const btn = document.createElement("button"); btn.id = "posBtn"; btn.title = "Position"; btn.className = "rb"; btn.innerHTML = "<span>▦</span><small>Position</small>";
@@ -3086,7 +3088,7 @@ window.toggleGrid = () => {
 <script>
 // Round cursor that shows the real size of the pencil, eraser or line.
 (() => {
-  const widths = { pencil: 0.4, brush: 1.35, flat: 2.2, wax: 1.6, charcoal: 1.8, oval: 1.8, eraserSharp: 3, eraserLow: 3.6, eraserFeather: 4.3, eraserHigh: 5.7, "shape-line": 1 };
+  const widths = { pencil: 0.4, brush: 1.35, flat: 2.2, wax: 1.6, charcoal: 1.8, oval: 1.8, eraserSharp: 3, eraserLow: 5.7, eraserFeather: 6.9, eraserHigh: 8.4, "shape-line": 1 };
   const ring = document.createElement("div");
   ring.style.cssText = "position:fixed;left:0;top:0;border:1px solid #000;box-shadow:0 0 0 1px #fff;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);z-index:50;box-sizing:border-box;display:none";
   document.body.append(ring);
