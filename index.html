@@ -285,6 +285,26 @@ body:has(#moveBtn.active) #canvasArea, body:has(#moveBtn.active) #canvasArea can
 </style>
 </head>
 <body>
+<script>
+// Move tool: pressing on any object first switches to the layer that holds it.
+window.addEventListener("pointerdown", e => {
+  if (tool !== "move" || !(area.contains(e.target) || e.target.id === "stage") || e.target.closest(".textframe,.textbar,.fxpanel,.zoom-control")) return;
+  if (sel) { const h = handles(), q = pointOf(e); if ([h.turn, h.corner].some(p => Math.hypot(q.x - p.x, q.y - p.y) < 18 * h.k)) return; }
+  const r = canvas.getBoundingClientRect(), x = Math.round((e.clientX - r.left) / r.width * canvas.width), y = Math.round((e.clientY - r.top) / r.height * canvas.height);
+  const n = Math.max(3, Math.round(8 * canvas.width / r.width));
+  if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) return;
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const l = layers[i], c = i === cur ? canvas : l.px;
+    if (!c || l.hidden || l.locked) continue;
+    const g = document.createElement("canvas"); g.width = g.height = n * 2;
+    g.getContext("2d").drawImage(c, x - n, y - n, n * 2, n * 2, 0, 0, n * 2, n * 2);
+    if (!g.getContext("2d").getImageData(0, 0, n * 2, n * 2).data.some((v, k) => k % 4 === 3 && v > 40)) continue;
+    if (i !== cur) { park(); load(i); }
+    window.hitArt = !l.text;
+    return;
+  }
+}, true);
+</script>
 <header>
   <div class="brand">
     <img class="logo" src="logo.png" alt="RR logo">
@@ -1867,13 +1887,23 @@ el("saveDlg").onclick = e => {
     if (r < 0) return;
     const full = document.createElement("canvas"); full.width = w; full.height = h; full.getContext("2d").putImageData(now, 0, 0);
     const box = { x: l, y: t, w: r - l + 1, h: b - t + 1 };
-    q("#moveBtn").click(); sel = { obj: cut(full, box), rest: old, ...box }; drawBox();
+    const made = tool; q("#moveBtn").click(); sel = { obj: cut(full, box), rest: old, ...box }; drawBox(); window.drawn = made;
   }, 0));
   window.pasteObj = c => {
     document.getElementById("layerAdd").click(); const rest = copyOf(canvas); q("#moveBtn").click();
     const box = { x: c.x, y: c.y, w: c.w, h: c.h }; sel = { obj: c.obj, rest, ...box };
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.obj, c.x, c.y, c.w, c.h); ctx.restore(); drawBox(); showLayers();
   };
+  // Move: a tap on any drawing selects it. After a new shape, the next drag elsewhere draws another.
+  window.addEventListener("pointerdown", e => {
+    if (!area.contains(e.target)) return;
+    if (tool !== "move") window.drawn = null;
+    if (!window.drawn) return;
+    const p = toCanvasPoint(e.clientX, e.clientY), k = canvas.width / area.clientWidth, x = p.x * k, y = p.y * k, m = 40 * k;
+    if (window.hitArt || e.target.closest(".textframe") || (sel && x > sel.x - m && x < sel.x + sel.w + m && y > sel.y - m && y < sel.y + sel.h + m)) { window.drawn = null; return; }
+    const pick = q("#shapeSelect"); pick.value = window.drawn.slice(6); window.drawn = null; pick.dispatchEvent(new Event("change")); before = copyOf(canvas);
+  }, true);
+  window.addEventListener("pointerup", () => { const hit = window.hitArt; window.hitArt = false; if (hit) setTimeout(() => { if (tool === "move" && !sel && !layers[cur].text) lift({ x: 0, y: 0, w: 0, h: 0 }); }, 0); });
   function lift(r) {
     if (layers[cur].text) return window.pickText();
     const k = canvas.width / area.clientWidth, tap = r.w < 6 && r.h < 6;
@@ -3037,7 +3067,7 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v83</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v85</div>
 <script>
 (() => {
   const btn = document.createElement("button"); btn.id = "posBtn"; btn.title = "Position"; btn.className = "rb"; btn.innerHTML = "<span>▦</span><small>Position</small>";
@@ -3229,6 +3259,33 @@ window.addEventListener("keydown", e => {
   if (window.typing) return setStatus("Finish the text first, then save");
   window.saveNow(e.shiftKey);
 }, true);
+</script>
+<style>#layerList .lrow.on button { background:#1677ff; border-color:#fff; color:#fff; }</style>
+
+<style>
+.lrow.on button:first-child, .lrow.on button { background:#1565d8 !important; color:#fff !important; border:1px solid #fff !important; }
+button.now { background:#1565d8 !important; color:#fff !important; box-shadow:inset 0 0 0 2px #fff !important; }
+</style>
+<script>
+// Highlight the toolbar button of the work in hand.
+(() => {
+  const label = () => {
+    const t = String(window.drawn || tool);
+    if (t === "shape-line") return "Line";
+    if (t.startsWith("shape-")) return "Shape";
+    if (t.startsWith("eraser")) return "Erase";
+    if (["pencil", "brush", "flat", "wax", "charcoal", "oval"].includes(t)) return "Pencil";
+    return { move: "Move", select: "Select", text: "Text" }[t];
+  };
+  const mark = () => setTimeout(() => {
+    const want = label();
+    document.querySelectorAll("button").forEach(b => { const n = b.querySelector(":scope > small"); if (n && !b.closest(".pop")) b.classList.toggle("now", n.textContent.trim() === want); });
+    for (const [id, name] of [["moveBtn", "Move"], ["selectBtn", "Select"]]) document.getElementById(id)?.classList.toggle("now", want === name);
+    document.getElementById("bucketBtn")?.classList.toggle("now", tool === "bucket" || tool === "fill");
+  }, 30);
+  ["click", "pointerup", "change", "keyup"].forEach(n => window.addEventListener(n, mark, true));
+  mark();
+})();
 </script>
 </body>
 </html>
