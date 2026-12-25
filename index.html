@@ -617,6 +617,7 @@ function addText(point) {
 }
 
 function renderShape(points, settings) {
+  if (window.shiftDown) points = proportion(points, String(settings.tool || tool));
   const start = points[0], end = points[points.length - 1];
   // Use the complete finger gesture bounds, not just its first and last
   // samples. This closes a hand-traced circle instead of rendering an arc.
@@ -1866,6 +1867,11 @@ el("saveDlg").onclick = e => {
     const box = { x: l, y: t, w: r - l + 1, h: b - t + 1 };
     q("#moveBtn").click(); sel = { obj: cut(full, box), rest: old, ...box }; drawBox();
   }, 0));
+  window.pasteObj = c => {
+    document.getElementById("layerAdd").click(); const rest = copyOf(canvas); q("#moveBtn").click();
+    const box = { x: c.x, y: c.y, w: c.w, h: c.h }; sel = { obj: c.obj, rest, ...box };
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.obj, c.x, c.y, c.w, c.h); ctx.restore(); drawBox(); showLayers();
+  };
   function lift(r) {
     if (layers[cur].text) return window.pickText();
     const k = canvas.width / area.clientWidth, tap = r.w < 6 && r.h < 6;
@@ -2128,6 +2134,7 @@ el("saveDlg").onclick = e => {
     const k = scaleOf(t);
     Object.assign(frame.style, { left: (t.x + t.bw * (1 - (t.sx || 1)) / 2) * k + "px", top: t.y * k + "px", width: t.bw * (t.sx || 1) * k + "px", height: t.h * k + "px" });
   }
+  window.pasteText = t => { document.getElementById("layerAdd").click(); layers[cur].text = { ...t }; paintText(layers[cur].text); window.pickText(); };
   window.pickText = () => { document.getElementById("moveBtn").click(); picked = true; showFrame(); };
   function open(t, index) {
     const box = document.createElement("div"); box.className = "typebox"; box.contentEditable = "true"; box.innerHTML = t.html; boxCss(box, t);
@@ -3006,7 +3013,7 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v79</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v80</div>
 <script>
 (() => {
   const btn = document.createElement("button"); btn.id = "posBtn"; btn.title = "Position"; btn.className = "rb"; btn.innerHTML = "<span>▦</span><small>Position</small>";
@@ -3111,6 +3118,38 @@ window.toggleGrid = () => {
     setTimeout(() => { const q = canvas.getBoundingClientRect(); draw({ x: q.left + q.width / 2, y: q.top + q.height / 2 }); clearTimeout(timer); timer = setTimeout(() => draw(at), 900); });
   }, true);
   document.addEventListener("click", () => setTimeout(() => draw(at)));
+})();
+</script>
+<script>
+// Laptop shortcuts, and Shift for perfect circles, squares and straight lines.
+function proportion(points, kind) {
+  const a = points[0], b = points[points.length - 1], dx = b.x - a.x, dy = b.y - a.y;
+  if (kind.includes("line")) { const step = Math.PI / 4, r = Math.round(Math.atan2(dy, dx) / step) * step, n = Math.hypot(dx, dy); return [a, { ...b, x: a.x + Math.cos(r) * n, y: a.y + Math.sin(r) * n }]; }
+  const side = Math.max(Math.abs(dx), Math.abs(dy)), high = kind.includes("triangle") ? side * 0.866 : side;
+  return [a, { ...b, x: a.x + (dx < 0 ? -side : side), y: a.y + (dy < 0 ? -high : high) }];
+}
+(() => {
+  let clip = null;
+  const shift = e => window.shiftDown = e.shiftKey;
+  ["pointerdown", "pointermove", "pointerup", "keydown", "keyup"].forEach(n => window.addEventListener(n, shift, true));
+  window.addEventListener("keydown", e => {
+    if (!(e.ctrlKey || e.metaKey) || window.typing || e.target.closest("input[type=text],input[type=number],textarea,[contenteditable=true],dialog")) return;
+    const k = e.code.replace("Key", "").toLowerCase();
+    if (k === "z") document.getElementById(e.shiftKey ? "redoBtn" : "undoBtn").click();
+    else if (k === "y") document.getElementById("redoBtn").click();
+    else if (k === "o") [...document.querySelectorAll("button")].find(b => b.textContent === "Import image…").click();
+    else if (k === "c") {
+      if (sel) { const o = document.createElement("canvas"); o.width = sel.obj.width; o.height = sel.obj.height; o.getContext("2d").drawImage(sel.obj, 0, 0); clip = { obj: o, x: sel.x, y: sel.y, w: sel.w, h: sel.h }; }
+      else if (layers[cur].text) clip = { text: { ...layers[cur].text } };
+      else return;
+      setStatus("Copied");
+    } else if (k === "v" && clip) {
+      const gap = 20;
+      if (clip.text) { clip.text = { ...clip.text, x: clip.text.x + gap, y: clip.text.y + gap }; window.pasteText(clip.text); }
+      else { clip = { ...clip, x: clip.x + gap, y: clip.y + gap }; window.pasteObj(clip); }
+    } else return;
+    e.preventDefault();
+  });
 })();
 </script>
 </body>
