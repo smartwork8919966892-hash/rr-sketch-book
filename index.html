@@ -1299,7 +1299,7 @@ function showGallery(){
     const p=document.createElement("p");p.textContent=s.name;
     const actions=document.createElement("div");actions.className="card-actions";
     const open=document.createElement("button");open.textContent="Open";open.onclick=()=>{
-      currentSketchId=s.id;resetLayers();restore(s.image);history=[];redoHistory=[];resetView();hideGallery();setStatus("Sketch opened");
+      currentSketchId=s.id;window.keep=null;resetLayers();restore(s.image);history=[];redoHistory=[];resetView();hideGallery();setStatus("Sketch opened");
     };
     const del=document.createElement("button");del.textContent="Delete";del.onclick=()=>{
       if(!confirm("Delete this sketch?"))return;
@@ -1519,7 +1519,7 @@ el("pOk").onclick = () => {
     if (!size.every(n => n >= 2 && n <= 60) || size[0] * size[1] > 1800 || Math.max(...size) / Math.min(...size) > 5) return alert("Each side must be 2 to 60 cm (0.8 to 23.6 inches), not too long and thin. At 72 DPI that is about 57 to 1700 pixels; at 300 DPI about 237 to 7000.");
   }
   if (size && el("pLand").checked) size = [Math.max(...size), Math.min(...size)];
-  dpi = Number(el("pDpi").value); page = size; screenRatio = 0; history = []; layers = [layers[cur]]; cur = 0; currentSketchId = null; el("newDlg").close();
+  dpi = Number(el("pDpi").value); page = size; screenRatio = 0; history = []; layers = [layers[cur]]; cur = 0; currentSketchId = null; window.keep = null; el("newDlg").close();
   fitPage(); resizeCanvas(); resetLayers(); resetBrushState(); resetView(); setStatus("New page");
 };
 window.addEventListener("resize", () => { fitPage(); showLayers(); });
@@ -1566,8 +1566,8 @@ function exportAs(as) {
   const parts = png ? pngWith300(r.bytes) : as === "jpg" ? jpgWith300(r.bytes) : pdfOf(r);
   const blob = new Blob(parts, { type: png ? "image/png" : as === "jpg" ? "image/jpeg" : "application/pdf" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${sketchName() || "RR-Sketch-" + Date.now()}.${as}`;
-  const h = window.fileHandle; window.fileHandle = null;
-  if (h) h.createWritable().then(async w => { await w.write(blob); await w.close(); }).catch(() => alert("Could not save the file."));
+  const hnd = window.fileHandle; window.fileHandle = null;
+  if (hnd) hnd.createWritable().then(async w => { await w.write(blob); await w.close(); }).catch(() => alert("Could not save the file."));
   else { document.body.appendChild(a); a.click(); a.remove(); } setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   setStatus(`${as.toUpperCase()} saved: ${r.w} × ${r.h} px`);
 }
@@ -1703,8 +1703,8 @@ el("saveDlg").onclick = e => {
   const menus = {
     File: [["New", () => { fresh(); q("#newBtn").click(); }], ["Open", () => q("#galleryBtn").click()],
       ["Import image…", () => file.click()], ["Export…", dlg],
-      ["Close", () => { if (confirm("Close this drawing? Unsaved work will be lost.")) { fresh(); currentSketchId = null; resetLayers(); resetView(); } }]],
-    Save: [["Save", dlg], ["Save as…", () => { currentSketchId = null; dlg(); }]],
+      ["Close", () => { if (confirm("Close this drawing? Unsaved work will be lost.")) { fresh(); currentSketchId = null; window.keep = null; resetLayers(); resetView(); } }]],
+    Save: [["Save", () => window.saveNow(false)], ["Save as…", () => window.saveNow(true)], ["Save to App Gallery", () => saveSketch()]],
     Layers: [["Layer up", () => q("#layerUp").click()], ["Layer down", () => q("#layerDown").click()], ["Add layer", () => q("#layerAdd").click()], ["Delete layer", () => q("#layerDel").click()]],
     View: [["Zoom in", () => setZoom(zoom * 1.25)], ["Zoom out", () => setZoom(zoom / 1.25)], ["Fit to page", () => { resetView(); fitPage(); }], ["Grid: show / hide", () => window.toggleGrid()]]
   };
@@ -1974,10 +1974,17 @@ el("saveDlg").onclick = e => {
         window.fileHandle = await showSaveFilePicker({ suggestedName: `${sketchName() || "RR-Sketch-" + Date.now()}.${f}`,
           types: [f, ...Object.keys(kinds).filter(k => k !== f)].map(k => ({ description: kinds[k][0], accept: { [kinds[k][1]]: ["." + k] } })) });
         const ext = window.fileHandle.name.split(".").pop().toLowerCase(); if (kinds[ext]) f = ext;
+        window.keep = { h: window.fileHandle, f };
       } catch (e) { if (e.name === "AbortError") return; }
     }
     save(f);
   }
+  // Save: the same file again. Save as, or the first Save: ask where.
+  window.saveNow = asNew => {
+    if (!asNew && window.keep) { window.fileHandle = window.keep.h; return save(window.keep.f); }
+    if (window.showSaveFilePicker) return choose("jpg");
+    dlg.showModal();
+  };
   async function save(f) {
     if (f !== "pdf" || mode !== "CMYK") return exportAs(f);
     if (!window.CompressionStream) return alert("This browser cannot write CMYK PDF. Open the app in Chrome.");
@@ -1990,6 +1997,8 @@ el("saveDlg").onclick = e => {
     const bytes = new Uint8Array(await new Response(new Blob([out]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
     // pdfOf writes an RGB JPEG; only the two image keywords differ for CMYK data.
     const parts = pdfOf({ bytes, w, h }, "/DeviceCMYK", "/FlateDecode");
+    const hnd = window.fileHandle; window.fileHandle = null;
+    if (hnd) { const out = await hnd.createWritable(); await out.write(new Blob(parts, { type: "application/pdf" })); await out.close(); return setStatus("PDF saved"); }
     const a = make("a", { href: URL.createObjectURL(new Blob(parts, { type: "application/pdf" })), download: `${sketchName() || "RR-Sketch"}-CMYK.pdf` });
     document.body.append(a); a.click(); a.remove();
   }
@@ -3028,7 +3037,7 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v82</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v83</div>
 <script>
 (() => {
   const btn = document.createElement("button"); btn.id = "posBtn"; btn.title = "Position"; btn.className = "rb"; btn.innerHTML = "<span>▦</span><small>Position</small>";
@@ -3210,6 +3219,16 @@ function proportion(points, kind) {
   ["pointerup", "click", "change", "keyup"].forEach(n => window.addEventListener(n, later, true));
   setTimeout(record, 500);
 })();
+</script>
+<script>
+// Ctrl+S saves the picture (not the web page); Ctrl+Shift+S asks for a new file.
+window.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.code !== "KeyS") return;
+  e.preventDefault();
+  if (e.repeat) return;
+  if (window.typing) return setStatus("Finish the text first, then save");
+  window.saveNow(e.shiftKey);
+}, true);
 </script>
 </body>
 </html>
