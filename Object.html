@@ -9,10 +9,10 @@ let g=gx,penOp=1,er={size:12,op:1,soft:false},objs=[],sel=null,mode='pencil',dra
 let future=[];const save=()=>{past.push(JSON.stringify(objs));future=[]};
 const step=(from,to)=>{if(!from.length)return;to.push(JSON.stringify(objs));objs=JSON.parse(from.pop());sel=null;draw()};
 function path(o){g.beginPath();g.save();g.translate(o.x,o.y);g.rotate(o.a);
- if(o.t==='circle')g.ellipse(0,0,o.w/2,o.h/2,0,0,7);else if(o.t==='box')g.rect(-o.w/2,-o.h/2,o.w,o.h);
+ if(o.t==='circle')g.ellipse(0,0,o.w/2,o.h/2,0,0,7);else if(o.t==='box'||o.t==='text')g.rect(-o.w/2,-o.h/2,o.w,o.h);
  else o.p.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0]*o.w,q[1]*o.h));g.restore()}
 let grid=false,exp=false;
-function item(o){path(o);g.globalAlpha=o.op??1;if(o.fill){g.fillStyle=paint(o,'f');g.fill()}g.lineWidth=o.s;g.strokeStyle=paint(o,'s');g.setLineDash([]);g.stroke();g.globalAlpha=1}
+function item(o){if(o.t==='text')return textItem(o);path(o);g.globalAlpha=o.op??1;if(o.fill){g.fillStyle=paint(o,'f');g.fill()}g.lineWidth=o.s;g.strokeStyle=paint(o,'s');g.setLineDash([]);g.stroke();g.globalAlpha=1}
 const lc=document.createElement('canvas'),lg=lc.getContext('2d');
 function erased(o){lc.width=c.width;lc.height=c.height;g=lg;g.setTransform(Z,0,0,Z,0,0);g.lineCap=g.lineJoin='round';item(o);
  g.globalCompositeOperation='destination-out';const C=Math.cos(o.a),S=Math.sin(o.a),big=Math.max(o.w,o.h);
@@ -62,18 +62,18 @@ const align=(h,v)=>edit(o=>{G=null;const set=group(),B=boxOf(set.flatMap(dots)),
 // Points along an object's outline, used to find the strokes that touch each other.
 function dots(o){const C=Math.cos(o.a),S=Math.sin(o.a),W2=o.w/2,H2=o.h/2;let v;
  if(o.t==='circle')v=Array.from({length:65},(_,i)=>[W2*Math.cos(i*Math.PI/32),H2*Math.sin(i*Math.PI/32)]);
- else if(o.t==='box')v=[[-W2,-H2],[W2,-H2],[W2,H2],[-W2,H2],[-W2,-H2]];else v=o.p.map(q=>[q[0]*o.w,q[1]*o.h]);
+ else if(o.t==='box'||o.t==='text')v=[[-W2,-H2],[W2,-H2],[W2,H2],[-W2,H2],[-W2,-H2]];else v=o.p.map(q=>[q[0]*o.w,q[1]*o.h]);
  const out=[];v.forEach((q,i)=>{const r=v[i+1]||q,n=Math.max(1,Math.ceil(Math.hypot(r[0]-q[0],r[1]-q[1])/4));for(let k=0;k<n;k++){const u=q[0]+(r[0]-q[0])*k/n,w=q[1]+(r[1]-q[1])*k/n;out.push([o.x+u*C-w*S,o.y+u*S+w*C])}});return out}
 const boxOf=d=>[Math.min(...d.map(q=>q[0])),Math.min(...d.map(q=>q[1])),Math.max(...d.map(q=>q[0])),Math.max(...d.map(q=>q[1]))];
 // The picture: everything touching the selected stroke, or lying inside it.
 function picture(first){const D=new Map(objs.map(o=>[o,dots(o)])),set=[first];
- for(let i=0;i<set.length;i++){const m=set[i],A=boxOf(D.get(m));for(const o of objs){if(set.includes(o)||o.hide||o.lock)continue;const B=boxOf(D.get(o)),gap=(m.s+o.s)/2+6;
+ for(let i=0;i<set.length;i++){const m=set[i],A=boxOf(D.get(m));for(const o of objs){if(set.includes(o)||o.hide||o.lock||o.t==='text'||first.t==='text')continue;const B=boxOf(D.get(o)),gap=(m.s+o.s)/2+6;
   const inside=(m.t==='circle'||m.t==='box')&&B[0]>=A[0]&&B[1]>=A[1]&&B[2]<=A[2]&&B[3]<=A[3];
   if(inside||D.get(o).some(q=>D.get(m).some(r=>Math.hypot(q[0]-r[0],q[1]-r[1])<=gap)))set.push(o)}}
  return{set,box:boxOf(set.flatMap(o=>D.get(o)))}}
 const all=f=>edit(o=>{const{set,box}=picture(o),cx=(box[0]+box[2])/2,cy=(box[1]+box[3])/2;set.forEach(m=>f(m,cx,cy))});
 const turn=d=>all((o,cx,cy)=>{const r=d*Math.PI/180,C=Math.cos(r),S=Math.sin(r),dx=o.x-cx,dy=o.y-cy;o.x=cx+dx*C-dy*S;o.y=cy+dx*S+dy*C;o.a+=r}),
- flip=(x,y)=>all((o,cx,cy)=>{if(x<0)o.x=2*cx-o.x;if(y<0)o.y=2*cy-o.y;o.a=-o.a;o.p=o.p.map(q=>[q[0]*x,q[1]*y]);if(o.er)o.er=o.er.map(m=>({...m,p:m.p.map(q=>[q[0]*x,q[1]*y])}))});
+ flip=(x,y)=>all((o,cx,cy)=>{if(x<0)o.x=2*cx-o.x;if(y<0)o.y=2*cy-o.y;if(o.t==='text'){if(x<0)o.mx=!o.mx;if(y<0)o.my=!o.my}o.a=-o.a;o.p=o.p.map(q=>[q[0]*x,q[1]*y]);if(o.er)o.er=o.er.map(m=>({...m,p:m.p.map(q=>[q[0]*x,q[1]*y])}))});
 W.oninput=edit(o=>o.s=+W.value);
 sc.oninput=()=>edit(()=>{G=null;group().forEach(o=>o.sc=sc.value)})();fc.oninput=()=>edit(()=>{G=null;group().forEach(o=>{o.fc=fc.value;o.fill=true})})();
 try{objs=JSON.parse(localStorage.getItem('rr-objects'))||[]}catch(e){}
@@ -231,7 +231,7 @@ pens.oninput=e=>{const n=e.target.dataset.r;if(n==='Thickness')W.value=e.target.
 rub.oninput=e=>{const n=e.target.dataset.r;if(n==='Size')er.size=+e.target.value;if(n==='Opacity')er.op=e.target.value/100};
 rub.onclick=e=>{const v=e.target.dataset.s;if(v===undefined)return;er.soft=v==='1';rub.querySelectorAll('button').forEach(b=>b.className=b===e.target?'on':'')};
 for(const[n,f]of menus.Layers){const b=document.createElement('button');b.textContent=n;b.onclick=f;lay.append(b)}
-function dock(n){const P={pencil:pens,eraser:rub,layers:lay,text:txt,image:img};for(const key in P)P[key].hidden=key!==n;dl.hidden=n!=='shape';pp.hidden=n!=='text';cp.hidden=true;size()}
+function dock(n){const P={pencil:pens,eraser:rub,layers:lay,text:txt,image:img};for(const key in P)P[key].hidden=key!==n;dl.hidden=n!=='shape';pp.hidden=true;cp.hidden=true;size()}
 const btnOf=n=>tb.querySelector('[aria-label="'+n+'"]');
 for(const[n,f]of[['Move',b=>{pick('move');light(b);dock('move')}],['Pencil',b=>{pick('pencil');light(b);dock('pencil')}],['Eraser',b=>{mode='erase';sel=null;light(b);dock('eraser')}],
  ['Text',b=>{light(b);dock('text')}],['Layers',b=>{light(b);dock('layers')}],['Image',b=>{light(b);dock('image')}]])btnOf(n).onclick=()=>{drop.hidden=true;f(btnOf(n))};
@@ -264,6 +264,56 @@ pk.oninput=e=>{const i=e.target.dataset.i;if(i===undefined)return;const v=Math.m
  mix=MODES[tab].from([...pk.querySelectorAll('input[type=range]')].map(x=>+x.value));pk.querySelector('#pv').style.background=hex(mix);paintBars()};
 pk.onclick=e=>{const{t,a}=e.target.dataset;if(t){tab=t;drawPicker()}if(a){pk.hidden=true;if(a==='ok'){target.value=hex(mix);target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}))}}};
 document.addEventListener('click',e=>{const t=e.target;if(t.type!=='color')return;e.preventDefault();target=t;mix=[1,3,5].map(i=>parseInt(t.value.slice(i,i+2),16)/255);drawPicker();pk.hidden=false},true);
+// ---- Text tool ----
+const FONTS=['Roboto','Open Sans','Montserrat','Poppins','Playfair Display','Lobster','Pacifico','Oswald','Noto Sans Telugu','Ramabhadra','Mandali','NTR'];
+document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="https://fonts.googleapis.com/css2?'+FONTS.map(f=>'family='+f.replace(/ /g,'+')+(['Lobster','Pacifico','Ramabhadra','Mandali','NTR'].includes(f)?'':':ital,wght@0,400;0,700;1,400;1,700')).join('&')+'&display=swap">');
+document.fonts.onloadingdone=()=>draw();
+const tst={font:'Roboto',size:24,bold:false,ital:false,und:false,align:'left',sc:'#000000'};
+const fontOf=(o,px)=>(o.ital?'italic ':'')+(o.bold?'bold ':'')+px+'px "'+o.font+'", "Noto Sans Telugu", sans-serif';
+const meas=document.createElement('canvas').getContext('2d');
+function lines(o){meas.font=fontOf(o,o.size);if(!o.para)return o.text.split('\n').map(t=>[t,true]);const out=[];
+ for(const par of o.text.split('\n')){let cur='';for(const word of par.split(' ')){const next=cur?cur+' '+word:word;if(cur&&meas.measureText(next).width>o.w){out.push([cur,false]);cur=word}else cur=next}out.push([cur,true])}return out}
+// Keeps point size and box in step: scaling the box changes pt, a paragraph's width reflows it.
+function layout(o){if(o.lh){const f=o.h/o.lh;o.size*=f;if(!o.para)o.xs*=(o.w/o.lw)/f}
+ const L=lines(o);if(!o.para)o.w=Math.max(8,...L.map(l=>meas.measureText(l[0]).width))*o.xs;o.h=L.length*o.size*1.25;o.lw=o.w;o.lh=o.h;return L}
+function relay(o){const C=Math.cos(o.a),S=Math.sin(o.a),w=o.w,h=o.h;layout(o);const dx=(o.w-w)/2,dy=(o.h-h)/2;o.x+=dx*C-dy*S;o.y+=dx*S+dy*C}
+const rgba=(hx,a)=>'rgba('+[1,3,5].map(i=>parseInt(hx.slice(i,i+2),16))+','+a+')';
+function textItem(o){const L=layout(o);if(o===editing)return;g.save();g.translate(o.x,o.y);g.rotate(o.a);g.scale((o.mx?-1:1)*(o.para?1:o.xs),o.my?-1:1);
+ const W0=o.para?o.w:o.w/o.xs,lh=o.size*1.25,fill=paint(o,'s');g.font=fontOf(o,o.size);g.textBaseline='middle';g.textAlign='left';g.globalAlpha=o.op??1;g.lineJoin='round';
+ const pass=(fn)=>L.forEach(([t,last],i)=>{const y=-o.h/2+lh*(i+.5),tw=g.measureText(t).width,words=t.split(' ');
+  if(o.align==='justify'&&o.para&&!last&&words.length>1){const gap=(W0-words.reduce((n,q)=>n+g.measureText(q).width,0))/(words.length-1);let x=-W0/2;for(const q of words){fn(q,x,y);x+=g.measureText(q).width+gap}if(o.und)g.fillRect(-W0/2,y+o.size*.5,W0,o.size/14)}
+  else{const x=o.align==='center'?-tw/2:o.align==='right'?W0/2-tw:-W0/2;fn(t,x,y);if(o.und)g.fillRect(x,y+o.size*.5,tw,o.size/14)}});
+ const sh=o.shadow,ln=o.line,shade=on=>{g.shadowColor=on&&sh?rgba(sh.c,sh.op):'transparent';g.shadowOffsetX=g.shadowOffsetY=on&&sh?sh.d*Z:0;g.shadowBlur=on&&sh?sh.bl*Z:0};
+ if(ln){shade(true);g.strokeStyle=rgba(ln.c,ln.op);g.lineWidth=ln.w*2;pass((t,x,y)=>g.strokeText(t,x,y))}
+ shade(!ln);g.fillStyle=fill;pass((t,x,y)=>g.fillText(t,x,y));shade(false);g.restore()}
+// Typing happens in a box laid over the page.
+let editing=null,ta=null,start=null;
+function place(){if(!editing)return;const o=editing,r=c.getBoundingClientRect();relay(o);
+ ta.style.cssText='position:fixed;z-index:4;margin:0;padding:0;border:0;outline:1px dashed #1677ff;background:transparent;resize:none;overflow:hidden;line-height:1.25;white-space:'+(o.para?'pre-wrap':'pre')+';left:'+(r.left+(o.x-o.w/2)*k)+'px;top:'+(r.top+(o.y-o.h/2)*k)+'px;width:'+(o.w*k+(o.para?0:o.size*k))+'px;height:'+(o.h*k+4)+'px;transform:rotate('+o.a+'rad);color:'+o.sc+';text-align:'+o.align;ta.style.font=fontOf(o,o.size*k);ta.style.lineHeight='1.25';draw()}
+function edit_(o){save();editing=o;sel=null;ta=document.createElement('textarea');ta.value=o.text;ta.setAttribute('aria-label','Text');document.body.append(ta);ta.oninput=()=>{o.text=ta.value;place()};place();ta.focus();sync()}
+function finish(){if(!editing)return;const o=editing;editing=null;ta.remove();if(!o.text.trim())objs=objs.filter(x=>x!==o);else sel=o;draw();sync()}
+const target_=()=>editing||(sel&&sel.t==='text'?sel:null);
+function set(ch){Object.assign(tst,ch);const o=target_();if(o){if(!editing)save();Object.assign(o,ch);if('size' in ch)o.lh=0;relay(o);editing?place():draw()}sync()}
+txt.innerHTML=[['left','Left','M4 6h16M4 10h10M4 14h16M4 18h10'],['center','Center','M4 6h16M7 10h10M4 14h16M7 18h10'],['right','Right','M4 6h16M10 10h10M4 14h16M10 18h10'],['justify','Justify','M4 6h16M4 10h16M4 14h16M4 18h16']].map(([v,n,d])=>'<button data-al="'+v+'" aria-label="'+n+'" style="padding:5px 8px"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2"><path d="'+d+'"/></svg></button>').join('')+
+ '<button data-f="bold"><b>B</b></button><button data-f="ital"><i>I</i></button><button data-f="und"><u>U</u></button><input type="color" id="tc" value="#000000" aria-label="Text colour" style="width:30px;height:30px;padding:0"><select id="tf" aria-label="Font">'+FONTS.map(f=>'<option>'+f+'</option>').join('')+'</select>'+
+ '<div style="display:flex;width:100%;gap:5px;align-items:center">Size <input id="ts" type="range" min="6" max="200" style="flex:1"><input id="tn" type="number" min="6" max="200" aria-label="Point size" style="width:48px">pt <button id="td">Done</button></div>';
+const q=id=>txt.querySelector('#'+id);
+function sync(){const o=target_()||tst;txt.querySelectorAll('[data-al]').forEach(b=>b.className=b.dataset.al===o.align?'on':'');txt.querySelectorAll('[data-f]').forEach(b=>b.className=o[b.dataset.f]?'on':'');q('tf').value=o.font;q('tc').value=o.sc;q('ts').value=o.size;q('tn').value=Math.round(o.size)}
+txt.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
+txt.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.al)set({align:b.dataset.al});if(b.dataset.f)set({[b.dataset.f]:!(target_()||tst)[b.dataset.f]});if(b.id==='td')finish()};
+q('ts').oninput=()=>set({size:+q('ts').value});q('tn').onchange=()=>set({size:Math.max(6,Math.min(200,+q('tn').value||24))});q('tc').oninput=()=>set({sc:q('tc').value});
+q('tf').onchange=()=>{const font=q('tf').value;document.fonts.load('24px "'+font+'"').finally(()=>set({font}))};
+btnOf('Text').onclick=()=>{drop.hidden=true;mode='text';light(btnOf('Text'));dock('text');sync()};
+for(const el_ of[tb,document.getElementById('m')])el_.addEventListener('pointerdown',finish,true);
+c.addEventListener('pointerdown',e=>{if(mode!=='text')return;e.stopImmediatePropagation();e.preventDefault();drop.hidden=true;if(editing)return finish();c.setPointerCapture(e.pointerId);start=at(e)},true);
+c.addEventListener('pointermove',e=>{if(mode!=='text'||!start)return;e.stopImmediatePropagation();const p=at(e);draw();g.save();g.setLineDash([6/k,4/k]);g.lineWidth=1/k;g.strokeStyle='#1677ff';g.strokeRect(start[0],start[1],p[0]-start[0],p[1]-start[1]);g.restore()},true);
+c.addEventListener('click',e=>{if(mode!=='text'||!start)return;const p=at(e),a=start;start=null;const para=Math.abs(p[0]-a[0])*k>25,old=!para&&hit(...p);if(old&&old.t==='text')return edit_(old);
+ const o={t:'text',...tst,text:'',para,xs:1,a:0,s:0,p:[],fill:false,op:1,w:para?Math.abs(p[0]-a[0]):8,h:tst.size*1.25};o.x=(para?Math.min(a[0],p[0]):a[0])+o.w/2;o.y=(para?Math.min(a[1],p[1]):a[1]-o.h/2)+o.h/2;save();objs.push(o);edit_(o)});
+// Effects for the selected text.
+function effect(kind){const o=sel;if(!o||o.t!=='text')return note('ముందు text select చేయండి');const sh=kind==='shadow',v0=o[kind]||{c:sh?'#000000':'#ffffff',op:sh?.5:1,d:3,bl:3,w:2};
+ const row=(n,id,max,val)=>'<p>'+n+' <input id="'+id+'" type="range" min="0" max="'+max+'" value="'+val+'"></p>';
+ ask('<b>'+(sh?'Drop shadow':'Stroke')+'</b><p><select id="on"><option>On</option><option>Off</option></select> Colour <input id="ec" type="color" value="'+v0.c+'"></p>'+row('Opacity %','eo',100,v0.op*100)+(sh?row('Distance','ed',30,v0.d)+row('Blur','eb',30,v0.bl):row('Thickness','ew',20,v0.w)),v=>{save();o[kind]=v('on')==='Off'?null:{c:v('ec'),op:v('eo')/100,d:+v('ed'),bl:+v('eb'),w:+v('ew')};draw()})}
+menus.Effects=[['Drop shadow',()=>effect('shadow')],['Stroke',()=>effect('line')]];
 addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs));localStorage.setItem('rr-page',JSON.stringify(page))}catch(e){}});
 let page=null,k=1,Z=1,zm=1;try{page=JSON.parse(localStorage.getItem('rr-page'))}catch(e){}
 const PW=()=>page?page.w:c.parentElement.clientWidth,PH=()=>page?page.h:c.parentElement.clientHeight;
