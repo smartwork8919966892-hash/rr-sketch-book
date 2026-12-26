@@ -267,7 +267,7 @@ document.addEventListener('click',e=>{const t=e.target;if(t.type!=='color')retur
 // ---- Text tool ----
 const FONTS=['Roboto','Open Sans','Montserrat','Poppins','Playfair Display','Lobster','Pacifico','Oswald','Noto Sans Telugu','Ramabhadra','Mandali','NTR'];
 document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="https://fonts.googleapis.com/css2?'+FONTS.map(f=>'family='+f.replace(/ /g,'+')+(['Lobster','Pacifico','Ramabhadra','Mandali','NTR'].includes(f)?'':':ital,wght@0,400;0,700;1,400;1,700')).join('&')+'&display=swap">');
-document.fonts.onloadingdone=()=>draw();
+document.fonts.onloadingdone=()=>{draw();setTimeout(()=>{if(editing)place()})};
 const tst={font:'Roboto',size:24,bold:false,ital:false,und:false,align:'left',sc:'#000000'};
 const fontOf=(o,px)=>(o.ital?'italic ':'')+(o.bold?'bold ':'')+px+'px "'+o.font+'", "Noto Sans Telugu", sans-serif';
 const meas=document.createElement('canvas').getContext('2d');
@@ -289,7 +289,8 @@ function textItem(o){const L=layout(o);if(o===editing)return;g.save();g.translat
 // Typing happens in a box laid over the page.
 let editing=null,ta=null,start=null;
 function place(){if(!editing)return;const o=editing,r=c.getBoundingClientRect();relay(o);
- ta.style.cssText='position:fixed;z-index:4;margin:0;padding:0;border:0;outline:1px dashed #1677ff;background:transparent;resize:none;overflow:hidden;line-height:1.25;white-space:'+(o.para?'pre-wrap':'pre')+';left:'+(r.left+(o.x-o.w/2)*k)+'px;top:'+(r.top+(o.y-o.h/2)*k)+'px;width:'+(o.w*k+(o.para?0:o.size*k))+'px;height:'+(o.h*k+4)+'px;transform:rotate('+o.a+'rad);color:'+o.sc+';text-align:'+o.align;ta.style.font=fontOf(o,o.size*k);ta.style.lineHeight='1.25';draw()}
+ ta.style.cssText='position:fixed;z-index:4;margin:0;padding:0;border:0;outline:1px dashed #1677ff;background:transparent;resize:none;overflow:hidden;line-height:1.25;white-space:'+(o.para?'pre-wrap':'pre')+';left:'+(r.left+(o.x-o.w/2)*k)+'px;top:'+(r.top+(o.y-o.h/2)*k)+'px;width:'+(o.w*k+(o.para?0:o.size*k))+'px;height:'+(o.h*k+4)+'px;transform:rotate('+o.a+'rad);color:'+o.sc+';text-align:'+o.align;ta.style.font=fontOf(o,o.size*k);ta.style.lineHeight='1.25';ta.style.height=Math.max(o.h*k+4,ta.scrollHeight)+'px';draw()}
+addEventListener('resize',()=>setTimeout(place,60));
 function edit_(o){save();editing=o;sel=null;ta=document.createElement('textarea');ta.value=o.text;ta.setAttribute('aria-label','Text');document.body.append(ta);ta.oninput=()=>{o.text=ta.value;place()};place();ta.focus();sync()}
 function finish(){if(!editing)return;const o=editing;editing=null;ta.remove();if(!o.text.trim())objs=objs.filter(x=>x!==o);else sel=o;draw();sync()}
 const target_=()=>editing||(sel&&sel.t==='text'?sel:null);
@@ -338,6 +339,29 @@ ll.addEventListener('pointerdown',e=>{const n=e.target.dataset.grip;if(n===undef
 ll.addEventListener('pointerup',e=>{if(held_===null)return;const from=held_;held_=null;const row=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-row]');if(row)moveTo(from,+row.dataset.row)});
 ll.addEventListener('pointercancel',()=>held_=null);
 lay.oninput=e=>{if(!sel)return;if(!opaSaved){save();opaSaved=true}sel.op=e.target.value/100;draw()};lay.onchange=()=>opaSaved=false;
+// ---- Fonts: loaded from Google only when chosen ----
+const SETS={'తెలుగు':'Noto Sans Telugu,Noto Serif Telugu,Anek Telugu,Hind Guntur,Baloo Tammudu 2,Chathura,Dhurjati,Gidugu,Gurajada,Lakki Reddy,Mallanna,Mandali,NATS,NTR,Peddana,Ponnala,Ramabhadra,Ramaraja,Ravi Prakash,Sree Krushnadevaraya,Suranna,Suravaram,Syamala Ramana,Tenali Ramakrishna,Timmana',
+ English:'Roboto,Open Sans,Lato,Montserrat,Poppins,Inter,Nunito,Raleway,Oswald,Rubik,Work Sans,DM Sans,Manrope,Outfit,Plus Jakarta Sans,Figtree,Urbanist,Lexend,Quicksand,Josefin Sans,Ubuntu,Fira Sans,Barlow,Kanit,Mulish,Merriweather,Playfair Display,Lora,PT Serif,Libre Baskerville,EB Garamond,Cormorant Garamond,Crimson Text,Bitter,Arvo,DM Serif Display,Cinzel,Roboto Mono,Source Code Pro,Space Grotesk',
+ Script:'Pacifico,Lobster,Dancing Script,Great Vibes,Sacramento,Satisfy,Caveat,Kaushan Script,Allura,Alex Brush,Parisienne,Tangerine,Courgette,Cookie,Yellowtail,Damion,Marck Script,Pinyon Script,Petit Formal Script,Italianno,Mr Dafoe,Niconne,Rochester,Lobster Two,Berkshire Swash,Shadows Into Light,Indie Flower,Permanent Marker,Gloria Hallelujah,Amatic SC,Homemade Apple,Birthstone,MonteCarlo,Imperial Script,WindSong,Style Script,Ms Madi',
+ Display:'Bebas Neue,Anton,Abril Fatface,Righteous,Bangers,Fredoka,Alfa Slab One,Luckiest Guy,Monoton,Press Start 2P,Orbitron,Audiowide,Bungee,Rubik Glitch,Creepster,Comfortaa,Titan One,Passion One,Russo One,Black Ops One'};
+const read=(key,d)=>{try{return JSON.parse(localStorage.getItem(key))||d}catch(e){return d}};
+let mine=read('rr-fonts',[]),files=[];const loaded=new Set();
+function ensure(name){if(files.includes(name))return Promise.resolve();if(!loaded.has(name)){loaded.add(name);const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+name.replace(/ /g,'+')+'&display=swap';
+ l.ready=new Promise(r=>{l.onload=r;l.onerror=()=>{loaded.delete(name);note('Font load కాలేదు: '+name)}});loaded['_'+name]=l.ready;document.head.append(l)}
+ return loaded['_'+name].then(()=>document.fonts.load('24px "'+name+'"','Aaఅ'))}
+function fontList(){const tf=q('tf'),group=(n,list)=>'<optgroup label="'+n+'">'+list.map(f=>'<option>'+f+'</option>').join('')+'</optgroup>';
+ tf.innerHTML=(mine.length+files.length?group('నా fonts',[...files,...mine]):'')+Object.entries(SETS).map(([n,v])=>group(n,v.split(','))).join('');tf.value=(target_()||tst).font}
+q('tf').style.cssText='flex:1;min-width:120px';q('tf').insertAdjacentHTML('afterend','<button id="tadd">+ Font</button>');
+q('tf').onchange=()=>{const font=q('tf').value;ensure(font).finally(()=>set({font}))};
+const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('rr-fonts',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=no});
+async function addFace(name,data){const face=await new FontFace(name,data).load();document.fonts.add(face);if(!files.includes(name))files.push(name)}
+q('tadd').onclick=()=>ask('<b>కొత్త font</b><p>Font file (ttf / otf / woff)<br><input id="ff" type="file" accept=".ttf,.otf,.woff,.woff2"></p><p>లేదా Google Font పేరు<br><input id="gn" style="width:200px"></p>',async v=>{
+ const file=box.querySelector('#ff').files[0],g_=(v('gn')||'').trim();let font;
+ try{if(file){font=file.name.replace(/\.[^.]+$/,'').replace(/["\\<>&]/g,'');const data=await file.arrayBuffer();await addFace(font,data);(await db()).transaction('f','readwrite').objectStore('f').put(data,font)}
+  else if(/^[\w ]+$/.test(g_)){font=g_;await ensure(font);mine=[...new Set([...mine,font])];try{localStorage.setItem('rr-fonts',JSON.stringify(mine))}catch(e){}}else return}catch(e){return note('ఈ font load కాలేదు')}
+ fontList();set({font})});
+fontList();objs.forEach(o=>{if(o.t==='text')ensure(o.font)});
+db().then(d=>{const cur=d.transaction('f').objectStore('f').openCursor();cur.onsuccess=()=>{const r=cur.result;if(!r)return;addFace(r.key,r.value).then(()=>{fontList();draw()});r.continue()}}).catch(()=>{});
 addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs));localStorage.setItem('rr-page',JSON.stringify(page))}catch(e){}});
 let page=null,k=1,Z=1,zm=1;try{page=JSON.parse(localStorage.getItem('rr-page'))}catch(e){}
 const PW=()=>page?page.w:c.parentElement.clientWidth,PH=()=>page?page.h:c.parentElement.clientHeight;
