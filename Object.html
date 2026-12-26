@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>RR Sketch Book - Objects</title>
 <meta name="claude:search" content="A small drawing test page where each pencil line, circle, box and line is a separate object. You can move, align, rotate, resize, fill and change thickness without cutting it.">
 <style>:root{--bg:#202532;--fg:#fff;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);box-sizing:border-box;color-scheme:dark}html,body{height:100%;margin:0}body{background:var(--bg);color:var(--fg);font:14px sans-serif;display:flex;flex-direction:column}
-nav{display:flex;flex-wrap:wrap;gap:4px;padding:6px}button{background:#343d50;color:var(--fg);border:0;border-radius:6px;padding:8px 10px}button.on{background:#1565d8}main{flex:1;min-height:0}canvas{width:100%;height:100%;background:#fff;touch-action:none;display:block}</style></head><body>
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:6px}button{background:#343d50;color:var(--fg);border:0;border-radius:6px;padding:8px 10px}button.on{background:#1565d8}main{flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#8a8f9a}canvas{flex:none;background:#fff;touch-action:none;display:block}</style></head><body>
 <nav id="m" style="align-items:center;gap:1px;border-bottom:1px solid #465168"><img alt="RR Pencil" height="44" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADgAAABgCAMAAAB/hUG2AAAAwFBMVEUAAADr6+v34wTypgf5+fnopmeysa/ocwP//wDkZaGnp6X0pQHpkwSllwNnXwL9AQBTCAHzl6J2dnXtlwarqqiXbAa0ZwcNCwL6l8jx0QKurqzf3970fnPuxwLX1tPqZFpqagVXptzhmmLYxJ6vyt7XVJh/DACpKAq5H2WysgD/AP/jeB3kbqcHAwakvNTYQ43/tGr/qqr//3gfaaCQHw7bHHfll17kk7G1eZewnWHxEorg4LMBAQENP2wAAJk/X79UsQsZAAAAQHRSTlMA/Pz6Bfv3DQH6FBNW/v8B//MIoWb+CPj+n5WhC2tk/wL+q/r+FgIIBQMB/2hY/qwDAwL+/whvrPYFGxyR/wUIMWqTRQAABGlJREFUeNrdmGt3okgQhguaprkIRARJNKMxxlwmJjPZyWUuuzv//19tVXWDGDU0nrNfpk/0JDk8vG/XjVaA/395n4+hsicPUXrrt0hs9YJvT1k/l3C7Hg6Hb+sVQN6LW72d8hqub+Hc3qf3MzwNw3A4JHRlT3qwPh2GvJANV/Bix0X51KFl2DB8yawiFEHkmGVQgFsbn16kBX18nTL4BTyrDU5rQUR9DVrUUA45M36L/LJt1fO8fUbz6UYPX1ffw3ANqx1bu5H55TROffzxfRQ835KLZtEuGcHMkUL6jw3sf//5LqhoabZD5gFI13WFGF5pzPcneLdNBKLpjPZC+9za6xgGLi9UNWDxeQN60UQ7mb6TvIDANUsIQ0atG3tgQAe3Gc28Nu62SFr5Vl/Vis40or1uolQlLVDyDvNW5Iom5M6M8m0kM3hwWxxLts144Dvbyyj+BZ8MlWpQPhZto1uKBqT1C8a1XJIKViwuvKCd/CY2xi4LenQ/KTRZEjf6vVuTRdstFqjhHEdsdijUvt7JWxwJ5qZ9BeWeMTHActhDFltc04bClY6zZPBa7R8Qk8YozWwSvGKQcTaqDvSsblZUNDtcwAKDs6T/odkRxAdmklewRGGczpxv1cIIEqgCdXC4FFLCCNNOf2So+O0RQ8OOJUYmPjheAhhh4MeQcdGMlo5PuXAWC8A9KhUcBONogFfGeAP8iSl3lEFy7H8oiEoKLz0jMG6qFBX/eZQfCtLlA+M1UE1XyKurDkHs94wkB3AXk9NNGwpxoz6evjGF5+w6CODM7FBXaYcgSgZakpyWzxuwS7DepbrA9/LkhHqptBHEwKoMJT+hU/f5RC8stmvV/YxRnBJKouFKK8HGrOveN4LCRlCTFM/yeT6HOdzbCrJb0pzjOWE4v6eQBpZnIhVQuclQhsztHRgHmuSM0jefM4dVaimIpd4abNj4cGcpmA3aU1+MlCWpnbY0RQzKikOnSVJzo4/n2xZIMU2FBkeYVFxji4yYmKYJgwM0wGbHljEVSZmQ1I+ICsmmeOpSxV1y8gFuRqQYW8Y0YT0Bs0iNLPdosp8SKfUMt4lqUE8pfpAu9fOGJ61VMlCQQX5sXN7YZfGdUzozzrrPtYqc4kGBOS245LNE1Fng6DRxk7KqBVk06vyQwoM4dTmHOjTtY09HTEVqyu2tASddVmP9cEtSru9/G8miC7zjZJT6HDVoPm74uedZ9jA3IR48+DQxsduie5KaTgzw8mIyKaAzjXfUGWmSctkMsrhOgtfdUpTFtEr1uAjoyI3LckwlSVKyUwVgPYhpTGEWE3ZqD3Khpri004seigMaNhq0aMGdXnR7brFJv+j1iKLBONZHFL3FrIfgWEqpz9E9nRIo6NXLKXq7lkMpGT7v8e0CZB5calBe9uHobFuDAD/6gE81eNkn+7i+1uA5/toPfD1mh4CXvy4JVEFPENuhBClfexql9VBVJ9Cjnzarqqrjvnmrqocjwb+P/K7vSL0/dv0HvfhCapULiT8AAAAASUVORK5CYII="></nav><nav id="t"></nav><main><canvas id="c"></canvas></main><nav id="a"></nav><nav>Thickness <input id="w" type="range" min="1" max="30" value="4"> Stroke <input id="sc" type="color" value="#202020"> Fill <input id="fc" type="color" value="#f4ad19"></nav>
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d'),W=document.getElementById('w');
@@ -11,17 +11,17 @@ const step=(from,to)=>{if(!from.length)return;to.push(JSON.stringify(objs));objs
 function path(o){g.beginPath();g.save();g.translate(o.x,o.y);g.rotate(o.a);
  if(o.t==='circle')g.ellipse(0,0,o.w/2,o.h/2,0,0,7);else if(o.t==='box')g.rect(-o.w/2,-o.h/2,o.w,o.h);
  else o.p.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0]*o.w,q[1]*o.h));g.restore()}
-function draw(){const d=devicePixelRatio;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,c.width,c.height);g.lineCap=g.lineJoin='round';
+function draw(){g.setTransform(Z,0,0,Z,0,0);g.clearRect(0,0,c.width,c.height);g.lineCap=g.lineJoin='round';
  for(const o of objs){if(o.hide)continue;path(o);g.globalAlpha=o.op??1;if(o.fill){g.fillStyle=paint(o,'f');g.fill()}g.lineWidth=o.s;g.strokeStyle=paint(o,'s');g.setLineDash([]);g.stroke();g.globalAlpha=1}
- if(sel){const V=view();g.save();g.translate(V.x,V.y);g.rotate(V.a);g.strokeStyle='#1677ff';g.lineWidth=1.5;g.setLineDash([6,4]);g.strokeRect(-V.w/2-8,-V.h/2-8,V.w+16,V.h+16);g.setLineDash([]);g.font='bold 12px sans-serif';g.textAlign='center';g.textBaseline='middle';
- for(const[hx,hy,i]of handles(V)){g.beginPath();g.arc(hx,hy,8,0,7);g.fillStyle='#fff';g.fill();g.stroke();g.fillStyle='#1565d8';g.fillText(i,hx,hy+.5)}g.restore()}}
-function handles(o){const x=o.w/2+8,y=o.h/2+8;return[[0,-y,'↕',0,-1],[0,y,'↕',0,1],[-x,0,'↔',-1,0],[x,0,'↔',1,0],[x,-y,'↻',0,0]]}
+ if(sel){const V=view();g.save();g.translate(V.x,V.y);g.rotate(V.a);g.strokeStyle='#1677ff';g.lineWidth=1.5/k;g.setLineDash([6/k,4/k]);g.strokeRect(-V.w/2-8/k,-V.h/2-8/k,V.w+16/k,V.h+16/k);g.setLineDash([]);g.font='bold '+12/k+'px sans-serif';g.textAlign='center';g.textBaseline='middle';
+ for(const[hx,hy,i]of handles(V)){g.beginPath();g.arc(hx,hy,8/k,0,7);g.fillStyle='#fff';g.fill();g.stroke();g.fillStyle='#1565d8';g.fillText(i,hx,hy+.5)}g.restore()}}
+function handles(o){const x=o.w/2+8/k,y=o.h/2+8/k;return[[0,-y,'↕',0,-1],[0,y,'↕',0,1],[-x,0,'↔',-1,0],[x,0,'↔',1,0],[x,-y,'↻',0,0]]}
 function grab(x,y){if(!sel)return null;const V=view(),dx=x-V.x,dy=y-V.y,u=dx*Math.cos(V.a)+dy*Math.sin(V.a),v=dy*Math.cos(V.a)-dx*Math.sin(V.a);
- let best=null,d=Math.min(18,Math.max(9,Math.hypot(u,v)));for(const h of handles(V)){const n=Math.hypot(u-h[0],v-h[1]);if(n<d){d=n;best=h}}return best}
+ let best=null,d=Math.min(18/k,Math.max(9/k,Math.hypot(u,v)));for(const h of handles(V)){const n=Math.hypot(u-h[0],v-h[1]);if(n<d){d=n;best=h}}return best}
 function make(t,pts){const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),x1=Math.min(...xs),y1=Math.min(...ys),w=Math.max(1,Math.max(...xs)-x1),h=Math.max(1,Math.max(...ys)-y1),x=x1+w/2,y=y1+h/2;
  return{t,x,y,w,h,a:0,s:+W.value,fill:false,sc:sc.value,fc:fc.value,p:pts.map(q=>[(q[0]-x)/w,(q[1]-y)/h])}}
 function hit(x,y){return[...objs].reverse().find(o=>{if(o.hide||o.lock)return false;const dx=x-o.x,dy=y-o.y,u=dx*Math.cos(o.a)+dy*Math.sin(o.a),v=dy*Math.cos(o.a)-dx*Math.sin(o.a);return Math.abs(u)<o.w/2+12&&Math.abs(v)<o.h/2+12})||null}
-const at=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/k,(e.clientY-r.top)/k]};
 // A picture made of touching strokes is selected, moved and resized as one.
 let G=null;
 function group(){if(!sel)return[];if(!G||G[0]!==sel)G=picture(sel).set;return G}
@@ -48,7 +48,7 @@ bar('t',['move','pencil','line','circle','box'].map(m=>[m,b=>{mode=m;sel=null;do
 document.querySelectorAll('#t button')[1].classList.add('on');
 const edit=f=>()=>{if(!sel)return;save();f(sel);draw()};
 const align=(h,v)=>edit(o=>{G=null;const set=group(),B=boxOf(set.flatMap(dots)),p=Math.max(...set.map(q=>q.s))/2,
- dx=h===null?0:(c.clientWidth-(B[2]-B[0])-2*p)*h+p-B[0],dy=v===null?0:(c.clientHeight-(B[3]-B[1])-2*p)*v+p-B[1];set.forEach(q=>{q.x+=dx;q.y+=dy})});
+ dx=h===null?0:(PW()-(B[2]-B[0])-2*p)*h+p-B[0],dy=v===null?0:(PH()-(B[3]-B[1])-2*p)*v+p-B[1];set.forEach(q=>{q.x+=dx;q.y+=dy})});
 bar('a',[['⇤',align(0,null)],['↔',align(.5,null)],['⇥',align(1,null)],['⤒',align(null,0)],['↕',align(null,.5)],['⤓',align(null,1)],
 ['Big',edit(o=>{o.w*=1.15;o.h*=1.15})],['Small',edit(o=>{o.w/=1.15;o.h/=1.15})],['Colour 🎨',()=>{cp.hidden=!cp.hidden;show()}],
 ]);
@@ -92,10 +92,42 @@ $('an').onchange=$('opa').onchange=()=>held=false;
 c.addEventListener('pointerup',()=>{if(!cp.hidden)show()});
 // Menu bar. Edit and layer actions work on the whole picture.
 const whole=f=>edit(()=>{G=null;f(group())});
-function exportImage(type){const k=sel;sel=null;draw();const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const q=t.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,t.width,t.height);q.drawImage(c,0,0);
- const a=document.createElement('a');a.href=t.toDataURL('image/'+type,.95);a.download='rr-sketch.'+(type==='jpeg'?'jpg':type);a.click();sel=k;draw()}
+let handle=null,fname='',fmt='jpg';
+const box=document.createElement('div');box.hidden=true;box.style.cssText='position:fixed;inset:0;background:#000a;z-index:9;display:flex;align-items:center;justify-content:center';document.body.append(box);
+const note=t=>{ask('<p>'+t+'</p>',()=>{})};
+function ask(body,ok){box.innerHTML='<div style="background:#202532;border-radius:10px;padding:14px;width:min(300px,90vw)">'+body+'<p style="text-align:right;margin:12px 0 0"><button id="no">Cancel</button> <button id="yes" class="on">OK</button></p></div>';box.hidden=false;box.style.display='flex';
+ const shut=()=>{box.hidden=true;box.style.display='none'};box.querySelector('#no').onclick=shut;box.querySelector('#yes').onclick=()=>{const v=id=>box.querySelector('#'+id)?.value;shut();ok(v)}}
+box.style.display='none';
+function newPage(){ask('<b>New page</b><p>పాత drawing పోతుంది.</p>Page <select id="pg"><option>Default</option><option>A4</option><option>A3</option><option>Custom</option></select> <select id="or"><option>Portrait</option><option>Landscape</option></select><p>Custom <input id="cw" type="number" value="10" style="width:60px"> × <input id="ch" type="number" value="15" style="width:60px"> <select id="un"><option>cm</option><option>inch</option></select></p>Resolution <select id="dp"><option value="72">72 DPI</option><option value="300">300 DPI</option></select>',v=>{
+ const t=v('pg'),U=v('un')==='cm'?72/2.54:72;let w=0,h=0;
+ if(t==='A4')[w,h]=[595.28,841.89];if(t==='A3')[w,h]=[841.89,1190.55];if(t==='Custom'){w=v('cw')*U;h=v('ch')*U;if(!(w>=20&&h>=20&&w<=5000&&h<=5000))return note('Size సరిగ్గా ఇవ్వండి')}
+ if(w&&v('or')==='Landscape'&&w<h||w&&v('or')==='Portrait'&&t!=='Custom'&&w>h)[w,h]=[h,w];
+ save();objs=[];sel=null;handle=null;fname='';page=w?{w,h,dpi:+v('dp')}:null;size()})}
+// Writes the chosen DPI into the file so it prints at the right size.
+async function withDpi(blob,type,dpi){const d=new Uint8Array(await blob.arrayBuffer());
+ if(type==='jpg'){if(d[3]===0xE0){d[13]=1;d[14]=d[16]=dpi>>8;d[15]=d[17]=dpi&255}return new Blob([d],{type:'image/jpeg'})}
+ const ch=new Uint8Array(21),q=new DataView(ch.buffer),ppm=Math.round(dpi/.0254);q.setUint32(0,9);ch.set([112,72,89,115],4);q.setUint32(8,ppm);q.setUint32(12,ppm);ch[16]=1;
+ let r=~0;for(const x of ch.subarray(4,17)){r^=x;for(let i=0;i<8;i++)r=r>>>1^(0xEDB88320&-(r&1))}q.setUint32(17,~r>>>0);return new Blob([d.subarray(0,33),ch,d.subarray(33)],{type:'image/png'})}
+async function render(type){const w=PW(),h=PH(),S=page?page.dpi/72:devicePixelRatio,keep=sel;sel=null;
+ c.width=Math.round(w*S);c.height=Math.round(h*S);Z=S;draw();const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const q=t.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,t.width,t.height);q.drawImage(c,0,0);sel=keep;size();
+ const blob=await new Promise(r=>t.toBlob(r,type==='png'?'image/png':'image/jpeg',.95));if(!blob)throw Error('Page చాలా పెద్దది, 72 DPI వాడండి');
+ if(type!=='pdf')return withDpi(blob,type,page?page.dpi:72);
+ const jpg=new Uint8Array(await blob.arrayBuffer()),W2=w.toFixed(2),H2=h.toFixed(2),draw_=`q ${W2} 0 0 ${H2} 0 0 cm /I Do Q`,parts=[],at=[];let len=0;
+ const add=x=>{const b=typeof x==='string'?new TextEncoder().encode(x):x;parts.push(b);len+=b.length};add('%PDF-1.4\n');
+ const obj=(n,head,data)=>{at[n]=len;add(n+' 0 obj\n'+head);if(data){add('\nstream\n');add(data);add('\nendstream')}add('\nendobj\n')};
+ obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');obj(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W2} ${H2}]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>`);
+ obj(4,`<</Type/XObject/Subtype/Image/Width ${t.width}/Height ${t.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>`,jpg);obj(5,`<</Length ${draw_.length}>>`,draw_);
+ const x=len;add('xref\n0 6\n0000000000 65535 f \n'+[1,2,3,4,5].map(n=>String(at[n]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
+async function write(){try{const blob=await render(fmt);if(handle){const f=await handle.createWritable();await f.write(blob);await f.close();note('Saved ✔')}
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname+'.'+fmt;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}}catch(e){handle=null;note('Save కాలేదు: '+e.message)}}
+function saveAs(){ask('<b>Save As</b><p>Name <input id="nm" style="width:180px"></p>Format <select id="fm"><option value="jpg">JPG</option><option value="png">PNG</option><option value="pdf">PDF</option></select>',async v=>{
+ fname=(v('nm')||'').trim().replace(/[\\/:*?"<>|]/g,'-')||'rr-sketch';fmt=v('fm');handle=null;
+ if(window.showSaveFilePicker){const mime={jpg:'image/jpeg',png:'image/png',pdf:'application/pdf'}[fmt];
+  try{handle=await showSaveFilePicker({suggestedName:fname+'.'+fmt,types:[{accept:{[mime]:['.'+fmt]}}]})}catch(e){if(e.name==='AbortError'){fname='';return}}}
+ write()});box.querySelector('#nm').value=fname||'rr-sketch';box.querySelector('#fm').value=fmt}
+const saveFile=()=>fname?write():saveAs();
 const drop=document.createElement('div');drop.hidden=true;drop.style.cssText='position:fixed;background:#202532;border:1px solid #465168;border-radius:8px;padding:5px;z-index:7;min-width:170px;max-height:70vh;overflow:auto';document.body.append(drop);
-const menus={File:[['New',()=>{save();objs=[];sel=null;draw()}],['Save PNG',()=>exportImage('png')],['Save JPG',()=>exportImage('jpeg')]],
+const menus={File:[['New',newPage],['Save',saveFile],['Save As',saveAs]],
  Edit:[['Duplicate',whole(set=>{const id=Date.now();const n=set.map(o=>({...o,gid:o.gid?id:null,x:o.x+20,y:o.y+20}));objs.push(...n);sel=n[0]})],['Delete',whole(set=>{objs=objs.filter(o=>!set.includes(o));sel=null})]],
  Image:[['90° CW',()=>turn(90)()],['90° CCW',()=>turn(-90)()],['180°',()=>turn(180)()],['Horizontal',()=>flip(-1,1)()],['Vertical',()=>flip(1,-1)()],['Fill on/off',whole(set=>{const v=!set[0].fill;set.forEach(o=>o.fill=v)})],['Colour',()=>{cp.hidden=false;show()}]],
  Layers:[['Bring to front',whole(set=>{objs=objs.filter(o=>!set.includes(o)).concat(objs.filter(o=>set.includes(o)))})],['Send to back',whole(set=>{objs=objs.filter(o=>set.includes(o)).concat(objs.filter(o=>!set.includes(o)))})],
@@ -107,6 +139,8 @@ for(const name in menus)menuButton(name,b=>{const same=!drop.hidden&&drop.datase
  const r=b.getBoundingClientRect();drop.style.top=r.bottom+2+'px';drop.style.left=Math.max(4,Math.min(r.left,innerWidth-180))+'px'});
 menuButton('↶',()=>step(past,future)).setAttribute('aria-label','Undo');menuButton('↷',()=>step(future,past)).setAttribute('aria-label','Redo');
 c.addEventListener('pointerdown',()=>drop.hidden=true);
-addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs))}catch(e){}});
-function size(){c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;draw()}onresize=size;size();
+addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs));localStorage.setItem('rr-page',JSON.stringify(page))}catch(e){}});
+let page=null,k=1,Z=1;try{page=JSON.parse(localStorage.getItem('rr-page'))}catch(e){}
+const PW=()=>page?page.w:c.parentElement.clientWidth,PH=()=>page?page.h:c.parentElement.clientHeight;
+function size(){const m=c.parentElement,w=PW(),h=PH();k=Math.min(m.clientWidth/w,m.clientHeight/h)*(page?.96:1);c.style.width=w*k+'px';c.style.height=h*k+'px';Z=k*devicePixelRatio;c.width=Math.round(w*Z);c.height=Math.round(h*Z);draw()}onresize=size;
 </script></body></html>
