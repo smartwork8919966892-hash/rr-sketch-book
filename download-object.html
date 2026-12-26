@@ -1,0 +1,86 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Copy Object.html code</title>
+<meta name="claude:search" content="A one-button page for copying the code of the Object.html drawing page.">
+<style>:root{--bg:#fff;--fg:#202330;color-scheme:light}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#202330;--fg:#fff;color-scheme:dark}}:root[data-theme=dark]{--bg:#202330;--fg:#fff;color-scheme:dark}body{margin:0;background:var(--bg);color:var(--fg);font:16px sans-serif;text-align:center;padding:40px 16px}button{font-size:20px;padding:16px 24px;border:0;border-radius:10px;background:#1565d8;color:#fff}</style></head><body>
+<button id="b">Code Copy</button><p id="m" role="status"></p><textarea id="t" readonly style="width:100%;height:50vh;box-sizing:border-box">&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1,viewport-fit=cover&quot;&gt;&lt;title&gt;RR Sketch Book - Objects&lt;/title&gt;
+&lt;meta name=&quot;claude:search&quot; content=&quot;A small drawing test page where each pencil line, circle, box and line is a separate object. You can move, align, rotate, resize, fill and change thickness without cutting it.&quot;&gt;
+&lt;style&gt;:root{--bg:#202532;--fg:#fff;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);box-sizing:border-box;color-scheme:dark}html,body{height:100%;margin:0}body{background:var(--bg);color:var(--fg);font:14px sans-serif;display:flex;flex-direction:column}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:6px}button{background:#343d50;color:var(--fg);border:0;border-radius:6px;padding:8px 10px}button.on{background:#1565d8}main{flex:1;min-height:0}canvas{width:100%;height:100%;background:#fff;touch-action:none;display:block}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;
+&lt;nav id=&quot;t&quot;&gt;&lt;/nav&gt;&lt;main&gt;&lt;canvas id=&quot;c&quot;&gt;&lt;/canvas&gt;&lt;/main&gt;&lt;nav id=&quot;a&quot;&gt;&lt;/nav&gt;&lt;nav&gt;Thickness &lt;input id=&quot;w&quot; type=&quot;range&quot; min=&quot;1&quot; max=&quot;30&quot; value=&quot;4&quot;&gt; Stroke &lt;input id=&quot;sc&quot; type=&quot;color&quot; value=&quot;#202020&quot;&gt; Fill &lt;input id=&quot;fc&quot; type=&quot;color&quot; value=&quot;#f4ad19&quot;&gt;&lt;/nav&gt;
+&lt;script&gt;
+const c=document.getElementById(&#x27;c&#x27;),g=c.getContext(&#x27;2d&#x27;),W=document.getElementById(&#x27;w&#x27;);
+let objs=[],sel=null,mode=&#x27;pencil&#x27;,drag=null,past=[];
+const save=()=&gt;past.push(JSON.stringify(objs));
+function path(o){g.beginPath();g.save();g.translate(o.x,o.y);g.rotate(o.a);
+ if(o.t===&#x27;circle&#x27;)g.ellipse(0,0,o.w/2,o.h/2,0,0,7);else if(o.t===&#x27;box&#x27;)g.rect(-o.w/2,-o.h/2,o.w,o.h);
+ else o.p.forEach((q,i)=&gt;g[i?&#x27;lineTo&#x27;:&#x27;moveTo&#x27;](q[0]*o.w,q[1]*o.h));g.restore()}
+function draw(){const d=devicePixelRatio;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,c.width,c.height);g.lineCap=g.lineJoin=&#x27;round&#x27;;
+ for(const o of objs){path(o);if(o.fill){g.fillStyle=o.fc;g.fill()}g.lineWidth=o.s;g.strokeStyle=o.sc;g.setLineDash([]);g.stroke()}
+ if(sel){const V=view();g.save();g.translate(V.x,V.y);g.rotate(V.a);g.strokeStyle=&#x27;#1677ff&#x27;;g.lineWidth=1.5;g.setLineDash([6,4]);g.strokeRect(-V.w/2-8,-V.h/2-8,V.w+16,V.h+16);g.setLineDash([]);g.font=&#x27;bold 12px sans-serif&#x27;;g.textAlign=&#x27;center&#x27;;g.textBaseline=&#x27;middle&#x27;;
+ for(const[hx,hy,i]of handles(V)){g.beginPath();g.arc(hx,hy,8,0,7);g.fillStyle=&#x27;#fff&#x27;;g.fill();g.stroke();g.fillStyle=&#x27;#1565d8&#x27;;g.fillText(i,hx,hy+.5)}g.restore()}}
+function handles(o){const x=o.w/2+8,y=o.h/2+8;return[[0,-y,&#x27;↕&#x27;,0,-1],[0,y,&#x27;↕&#x27;,0,1],[-x,0,&#x27;↔&#x27;,-1,0],[x,0,&#x27;↔&#x27;,1,0],[x,-y,&#x27;↻&#x27;,0,0]]}
+function grab(x,y){if(!sel)return null;const V=view(),dx=x-V.x,dy=y-V.y,u=dx*Math.cos(V.a)+dy*Math.sin(V.a),v=dy*Math.cos(V.a)-dx*Math.sin(V.a);
+ let best=null,d=Math.min(18,Math.max(9,Math.hypot(u,v)));for(const h of handles(V)){const n=Math.hypot(u-h[0],v-h[1]);if(n&lt;d){d=n;best=h}}return best}
+function make(t,pts){const xs=pts.map(q=&gt;q[0]),ys=pts.map(q=&gt;q[1]),x1=Math.min(...xs),y1=Math.min(...ys),w=Math.max(1,Math.max(...xs)-x1),h=Math.max(1,Math.max(...ys)-y1),x=x1+w/2,y=y1+h/2;
+ return{t,x,y,w,h,a:0,s:+W.value,fill:false,sc:sc.value,fc:fc.value,p:pts.map(q=&gt;[(q[0]-x)/w,(q[1]-y)/h])}}
+function hit(x,y){return[...objs].reverse().find(o=&gt;{const dx=x-o.x,dy=y-o.y,u=dx*Math.cos(o.a)+dy*Math.sin(o.a),v=dy*Math.cos(o.a)-dx*Math.sin(o.a);return Math.abs(u)&lt;o.w/2+12&amp;&amp;Math.abs(v)&lt;o.h/2+12})||null}
+const at=e=&gt;{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+// A picture made of touching strokes is selected, moved and resized as one.
+let G=null;
+function group(){if(!sel)return[];if(!G||G[0]!==sel)G=picture(sel).set;return G}
+function view(){const s=group();if(s.length&lt;2)return sel;const b=boxOf(s.flatMap(dots));return{x:(b[0]+b[2])/2,y:(b[1]+b[3])/2,w:b[2]-b[0],h:b[3]-b[1],a:0}}
+c.onpointerdown=e=&gt;{c.setPointerCapture(e.pointerId);const p=at(e);
+ if(mode===&#x27;move&#x27;){let h=grab(...p);if(!h){sel=hit(...p);G=null}
+  if(sel){W.value=sel.s;sc.value=sel.sc;fc.value=sel.fc;drag={p,h,v:{...view()},m:group().map(o=&gt;({o,b:{...o}})),moved:false}}}
+ else{sel=null;drag={pts:[p],o:null}}draw()};
+c.onpointermove=e=&gt;{if(!drag)return;const p=at(e);
+ if(mode!==&#x27;move&#x27;){if(mode===&#x27;pencil&#x27;)drag.pts.push(p);else drag.pts[1]=p;if(!drag.o){save();objs.push(drag.o=make(mode,drag.pts))}else Object.assign(drag.o,make(mode,drag.pts));return draw()}
+ if(!drag.moved){save();drag.moved=true}
+ const{v,m,h}=drag,dx=p[0]-drag.p[0],dy=p[1]-drag.p[1];
+ if(!h)m.forEach(({o,b})=&gt;{o.x=b.x+dx;o.y=b.y+dy});
+ else{const[,,,hx,hy]=h,C=Math.cos(v.a),S=Math.sin(v.a);
+  if(!hx&amp;&amp;!hy){const d=Math.atan2(p[1]-v.y,p[0]-v.x)-Math.atan2(drag.p[1]-v.y,drag.p[0]-v.x),K=Math.cos(d),N=Math.sin(d);
+   m.forEach(({o,b})=&gt;{const u=b.x-v.x,w=b.y-v.y;o.x=v.x+u*K-w*N;o.y=v.y+u*N+w*K;o.a=b.a+d})}
+  else{const nw=hx?Math.max(10,v.w+hx*(dx*C+dy*S)):v.w,nh=hy?Math.max(10,v.h+hy*(dy*C-dx*S)):v.h,mx=hx*(nw-v.w)/2,my=hy*(nh-v.h)/2,nx=v.x+mx*C-my*S,ny=v.y+mx*S+my*C;
+   if(m.length&lt;2)Object.assign(sel,{w:nw,h:nh,x:nx,y:ny});
+   else{const kx=nw/Math.max(1,v.w),ky=nh/Math.max(1,v.h);m.forEach(({o,b})=&gt;{const up=Math.abs(Math.cos(b.a))&gt;=Math.abs(Math.sin(b.a));o.x=nx+(b.x-v.x)*kx;o.y=ny+(b.y-v.y)*ky;o.w=b.w*(up?kx:ky);o.h=b.h*(up?ky:kx)})}}}
+ draw()};
+c.onpointerup=c.onpointercancel=()=&gt;drag=null;
+function bar(id,list){for(const[n,f]of list){const b=document.createElement(&#x27;button&#x27;);b.textContent=n;b.onclick=()=&gt;f(b);document.getElementById(id).append(b)}}
+bar(&#x27;t&#x27;,[&#x27;move&#x27;,&#x27;pencil&#x27;,&#x27;line&#x27;,&#x27;circle&#x27;,&#x27;box&#x27;].map(m=&gt;[m,b=&gt;{mode=m;sel=null;document.querySelectorAll(&#x27;#t button&#x27;).forEach(x=&gt;x.classList.toggle(&#x27;on&#x27;,x===b));draw()}]));
+document.querySelectorAll(&#x27;#t button&#x27;)[1].classList.add(&#x27;on&#x27;);
+const edit=f=&gt;()=&gt;{if(!sel)return;save();f(sel);draw()};
+const align=(h,v)=&gt;edit(o=&gt;{G=null;const set=group(),B=boxOf(set.flatMap(dots)),p=Math.max(...set.map(q=&gt;q.s))/2,
+ dx=h===null?0:(c.clientWidth-(B[2]-B[0])-2*p)*h+p-B[0],dy=v===null?0:(c.clientHeight-(B[3]-B[1])-2*p)*v+p-B[1];set.forEach(q=&gt;{q.x+=dx;q.y+=dy})});
+bar(&#x27;a&#x27;,[[&#x27;⇤&#x27;,align(0,null)],[&#x27;↔&#x27;,align(.5,null)],[&#x27;⇥&#x27;,align(1,null)],[&#x27;⤒&#x27;,align(null,0)],[&#x27;↕&#x27;,align(null,.5)],[&#x27;⤓&#x27;,align(null,1)],
+[&#x27;Rotate ▾&#x27;,b=&gt;{rm.hidden=!rm.hidden;rm.style.bottom=innerHeight-b.getBoundingClientRect().top+4+&#x27;px&#x27;}],[&#x27;Big&#x27;,edit(o=&gt;{o.w*=1.15;o.h*=1.15})],[&#x27;Small&#x27;,edit(o=&gt;{o.w/=1.15;o.h/=1.15})],[&#x27;Fill&#x27;,edit(o=&gt;o.fill=!o.fill)],[&#x27;Delete&#x27;,edit(o=&gt;{objs=objs.filter(x=&gt;x!==o);sel=null})],
+[&#x27;Copy&#x27;,edit(o=&gt;{objs.push(sel={...o,x:o.x+20,y:o.y+20})})],[&#x27;Front&#x27;,edit(o=&gt;{objs=objs.filter(x=&gt;x!==o).concat(o)})],
+[&#x27;Save PNG&#x27;,()=&gt;{const k=sel;sel=null;draw();const t=document.createElement(&#x27;canvas&#x27;);t.width=c.width;t.height=c.height;const q=t.getContext(&#x27;2d&#x27;);q.fillStyle=&#x27;#fff&#x27;;q.fillRect(0,0,t.width,t.height);q.drawImage(c,0,0);const a=document.createElement(&#x27;a&#x27;);a.href=t.toDataURL();a.download=&#x27;rr-sketch.png&#x27;;a.click();sel=k;draw()}],
+[&#x27;Main site&#x27;,()=&gt;location.href=&#x27;./index.html&#x27;],
+[&#x27;Undo&#x27;,()=&gt;{if(past.length){objs=JSON.parse(past.pop());sel=null;draw()}}]]);
+const rm=document.createElement(&#x27;div&#x27;);rm.id=&#x27;rm&#x27;;rm.hidden=true;rm.style.cssText=&#x27;position:fixed;left:8px;background:#202532;border:1px solid #465168;border-radius:8px;padding:6px;z-index:5&#x27;;document.body.append(rm);
+// Points along an object&#x27;s outline, used to find the strokes that touch each other.
+function dots(o){const C=Math.cos(o.a),S=Math.sin(o.a),W2=o.w/2,H2=o.h/2;let v;
+ if(o.t===&#x27;circle&#x27;)v=Array.from({length:65},(_,i)=&gt;[W2*Math.cos(i*Math.PI/32),H2*Math.sin(i*Math.PI/32)]);
+ else if(o.t===&#x27;box&#x27;)v=[[-W2,-H2],[W2,-H2],[W2,H2],[-W2,H2],[-W2,-H2]];else v=o.p.map(q=&gt;[q[0]*o.w,q[1]*o.h]);
+ const out=[];v.forEach((q,i)=&gt;{const r=v[i+1]||q,n=Math.max(1,Math.ceil(Math.hypot(r[0]-q[0],r[1]-q[1])/4));for(let k=0;k&lt;n;k++){const u=q[0]+(r[0]-q[0])*k/n,w=q[1]+(r[1]-q[1])*k/n;out.push([o.x+u*C-w*S,o.y+u*S+w*C])}});return out}
+const boxOf=d=&gt;[Math.min(...d.map(q=&gt;q[0])),Math.min(...d.map(q=&gt;q[1])),Math.max(...d.map(q=&gt;q[0])),Math.max(...d.map(q=&gt;q[1]))];
+// The picture: everything touching the selected stroke, or lying inside it.
+function picture(first){const D=new Map(objs.map(o=&gt;[o,dots(o)])),set=[first];
+ for(let i=0;i&lt;set.length;i++){const m=set[i],A=boxOf(D.get(m));for(const o of objs){if(set.includes(o))continue;const B=boxOf(D.get(o)),gap=(m.s+o.s)/2+6;
+  const inside=(m.t===&#x27;circle&#x27;||m.t===&#x27;box&#x27;)&amp;&amp;B[0]&gt;=A[0]&amp;&amp;B[1]&gt;=A[1]&amp;&amp;B[2]&lt;=A[2]&amp;&amp;B[3]&lt;=A[3];
+  if(inside||D.get(o).some(q=&gt;D.get(m).some(r=&gt;Math.hypot(q[0]-r[0],q[1]-r[1])&lt;=gap)))set.push(o)}}
+ return{set,box:boxOf(set.flatMap(o=&gt;D.get(o)))}}
+const all=f=&gt;edit(o=&gt;{const{set,box}=picture(o),cx=(box[0]+box[2])/2,cy=(box[1]+box[3])/2;set.forEach(m=&gt;f(m,cx,cy))});
+const turn=d=&gt;all((o,cx,cy)=&gt;{const r=d*Math.PI/180,C=Math.cos(r),S=Math.sin(r),dx=o.x-cx,dy=o.y-cy;o.x=cx+dx*C-dy*S;o.y=cy+dx*S+dy*C;o.a+=r}),
+ flip=(x,y)=&gt;all((o,cx,cy)=&gt;{if(x&lt;0)o.x=2*cx-o.x;if(y&lt;0)o.y=2*cy-o.y;o.a=-o.a;o.p=o.p.map(q=&gt;[q[0]*x,q[1]*y])});
+for(const[n,f]of[[&#x27;90° CW&#x27;,turn(90)],[&#x27;90° CCW&#x27;,turn(-90)],[&#x27;180°&#x27;,turn(180)],[&#x27;Horizontal&#x27;,flip(-1,1)],[&#x27;Vertical&#x27;,flip(1,-1)]]){const b=document.createElement(&#x27;button&#x27;);b.textContent=n;b.style.cssText=&#x27;display:block;width:100%;margin:2px 0;text-align:left&#x27;;b.onclick=()=&gt;{f();rm.hidden=true};rm.append(b)}
+c.addEventListener(&#x27;pointerdown&#x27;,()=&gt;rm.hidden=true);
+W.oninput=edit(o=&gt;o.s=+W.value);
+sc.oninput=edit(o=&gt;o.sc=sc.value);fc.oninput=edit(o=&gt;{o.fc=fc.value;o.fill=true});
+try{objs=JSON.parse(localStorage.getItem(&#x27;rr-objects&#x27;))||[]}catch(e){}
+addEventListener(&#x27;pagehide&#x27;,()=&gt;{try{localStorage.setItem(&#x27;rr-objects&#x27;,JSON.stringify(objs))}catch(e){}});
+function size(){c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;draw()}onresize=size;size();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;
+</textarea>
+<script>const t=document.getElementById('t'),m=document.getElementById('m');document.getElementById('b').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){t.focus();t.select();try{ok=document.execCommand('copy')}catch(x){}}
+m.textContent=ok?'Copy అయింది. GitHub లో paste చేయండి.':'Copy కాలేదు. కింద box లో long press చేసి Select all, Copy చేయండి.'}</script></body></html>
