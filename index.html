@@ -2587,6 +2587,22 @@ el("saveDlg").onclick = e => {
     }
     paint(under, layers.slice(0, cur)); paint(over, layers.slice(cur + 1)); syncView(); drawBox();
   }
+  // Position panel: move only the selected object, with its remembered shape.
+  window.alignSel = (h, v, step) => {
+    if (!sel) return false;
+    if (layers[cur].locked || layers[cur].hidden) return true;
+    prepare();
+    const c = Math.abs(Math.cos(sel.rot)), n = Math.abs(Math.sin(sel.rot));
+    const bw = sel.w * c + sel.h * n, bh = sel.w * n + sel.h * c;
+    const left = sel.x + (sel.w - bw) / 2, top = sel.y + (sel.h - bh) / 2;
+    const dx = Math.round(step ? step[0] : h === null ? 0 : (canvas.width - bw) * h - left);
+    const dy = Math.round(step ? step[1] : v === null ? 0 : (canvas.height - bh) * v - top);
+    if (!dx && !dy) return true;
+    const b = { x: sel.x, y: sel.y, w: sel.w, h: sel.h };
+    sel.saved = false; save(); sel.x += dx; sel.y += dy; show();
+    if (sel.rec) window.shapeMoved(sel, b);
+    return true;
+  };
   window.groupTurn = deg => { prepare(); sel.saved = false; save(); sel.rot += deg * Math.PI / 180; showGroup(); };
   function show() {
     if (sel.group) return showGroup();
@@ -3072,7 +3088,7 @@ window.gradAt = (c, x, y, w, h, g) => {
 })();
 
 </script>
-<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v88</div>
+<div style="position:fixed;right:4px;bottom:2px;z-index:99;font:10px sans-serif;color:#888;pointer-events:none">v89</div>
 <script>
 (() => {
   const btn = document.createElement("button"); btn.id = "posBtn"; btn.title = "Position"; btn.className = "rb"; btn.innerHTML = "<span>▦</span><small>Position</small>";
@@ -3107,6 +3123,8 @@ window.gradAt = (c, x, y, w, h, g) => {
   function move(dx, dy) { chosen().forEach(l => shift(l, dx, dy)); showLayers(); if (many) marks(); }
   // Align the selection as one group to the page.
   function align(h, v) {
+    if (!many && window.alignSel(h, v)) return;
+    if (!many && !layers[cur].text) return setStatus("Tap an object with the Move tool first");
     const all = chosen().map(bounds); if (!all.length) return setStatus("Nothing to align on this layer");
     const l = Math.min(...all.map(q => q.l)), r = Math.max(...all.map(q => q.r)), t = Math.min(...all.map(q => q.t)), b = Math.max(...all.map(q => q.b));
     move(h === null ? 0 : (canvas.width - (r - l)) * h - l, v === null ? 0 : (canvas.height - (b - t)) * v - t);
@@ -3123,7 +3141,10 @@ window.gradAt = (c, x, y, w, h, g) => {
   pan.onclick = e => {
     const d = e.target.dataset;
     if (d.p) align(...acts[d.p]);
-    else if (d.n) { const [x, y] = { "←": [-1, 0], "→": [1, 0], "↑": [0, -1], "↓": [0, 1] }[d.n], s = canvas.width / 200; move(x * s, y * s); }
+    else if (d.n) { const [x, y] = { "←": [-1, 0], "→": [1, 0], "↑": [0, -1], "↓": [0, 1] }[d.n], s = canvas.width / 200;
+      if (!many && window.alignSel(null, null, [x * s, y * s])) return;
+      if (!many && !layers[cur].text) return setStatus("Tap an object with the Move tool first");
+      move(x * s, y * s); }
     else if ("x" in d) { many = false; pan.hidden = over.hidden = true; }
   };
   // A tap outside closes the panel. With "Select more" on, taps on the page pick objects.
