@@ -4,24 +4,31 @@
 nav{display:flex;flex-wrap:wrap;gap:4px;padding:6px}button{background:#343d50;color:var(--fg);border:0;border-radius:6px;padding:8px 10px}button.on{background:#1565d8}main{flex:1;min-height:0;overflow:auto;display:flex;background:#8a8f9a}canvas{flex:none;margin:auto;background:#fff;touch-action:none;display:block}</style></head><body>
 <nav id="m" style="align-items:center;gap:1px;border-bottom:1px solid #465168"><img alt="RR Pencil" height="44" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADgAAABgCAMAAAB/hUG2AAAAwFBMVEUAAADr6+v34wTypgf5+fnopmeysa/ocwP//wDkZaGnp6X0pQHpkwSllwNnXwL9AQBTCAHzl6J2dnXtlwarqqiXbAa0ZwcNCwL6l8jx0QKurqzf3970fnPuxwLX1tPqZFpqagVXptzhmmLYxJ6vyt7XVJh/DACpKAq5H2WysgD/AP/jeB3kbqcHAwakvNTYQ43/tGr/qqr//3gfaaCQHw7bHHfll17kk7G1eZewnWHxEorg4LMBAQENP2wAAJk/X79UsQsZAAAAQHRSTlMA/Pz6Bfv3DQH6FBNW/v8B//MIoWb+CPj+n5WhC2tk/wL+q/r+FgIIBQMB/2hY/qwDAwL+/whvrPYFGxyR/wUIMWqTRQAABGlJREFUeNrdmGt3okgQhguaprkIRARJNKMxxlwmJjPZyWUuuzv//19tVXWDGDU0nrNfpk/0JDk8vG/XjVaA/395n4+hsicPUXrrt0hs9YJvT1k/l3C7Hg6Hb+sVQN6LW72d8hqub+Hc3qf3MzwNw3A4JHRlT3qwPh2GvJANV/Bix0X51KFl2DB8yawiFEHkmGVQgFsbn16kBX18nTL4BTyrDU5rQUR9DVrUUA45M36L/LJt1fO8fUbz6UYPX1ffw3ANqx1bu5H55TROffzxfRQ835KLZtEuGcHMkUL6jw3sf//5LqhoabZD5gFI13WFGF5pzPcneLdNBKLpjPZC+9za6xgGLi9UNWDxeQN60UQ7mb6TvIDANUsIQ0atG3tgQAe3Gc28Nu62SFr5Vl/Vis40or1uolQlLVDyDvNW5Iom5M6M8m0kM3hwWxxLts144Dvbyyj+BZ8MlWpQPhZto1uKBqT1C8a1XJIKViwuvKCd/CY2xi4LenQ/KTRZEjf6vVuTRdstFqjhHEdsdijUvt7JWxwJ5qZ9BeWeMTHActhDFltc04bClY6zZPBa7R8Qk8YozWwSvGKQcTaqDvSsblZUNDtcwAKDs6T/odkRxAdmklewRGGczpxv1cIIEqgCdXC4FFLCCNNOf2So+O0RQ8OOJUYmPjheAhhh4MeQcdGMlo5PuXAWC8A9KhUcBONogFfGeAP8iSl3lEFy7H8oiEoKLz0jMG6qFBX/eZQfCtLlA+M1UE1XyKurDkHs94wkB3AXk9NNGwpxoz6evjGF5+w6CODM7FBXaYcgSgZakpyWzxuwS7DepbrA9/LkhHqptBHEwKoMJT+hU/f5RC8stmvV/YxRnBJKouFKK8HGrOveN4LCRlCTFM/yeT6HOdzbCrJb0pzjOWE4v6eQBpZnIhVQuclQhsztHRgHmuSM0jefM4dVaimIpd4abNj4cGcpmA3aU1+MlCWpnbY0RQzKikOnSVJzo4/n2xZIMU2FBkeYVFxji4yYmKYJgwM0wGbHljEVSZmQ1I+ICsmmeOpSxV1y8gFuRqQYW8Y0YT0Bs0iNLPdosp8SKfUMt4lqUE8pfpAu9fOGJ61VMlCQQX5sXN7YZfGdUzozzrrPtYqc4kGBOS245LNE1Fng6DRxk7KqBVk06vyQwoM4dTmHOjTtY09HTEVqyu2tASddVmP9cEtSru9/G8miC7zjZJT6HDVoPm74uedZ9jA3IR48+DQxsduie5KaTgzw8mIyKaAzjXfUGWmSctkMsrhOgtfdUpTFtEr1uAjoyI3LckwlSVKyUwVgPYhpTGEWE3ZqD3Khpri004seigMaNhq0aMGdXnR7brFJv+j1iKLBONZHFL3FrIfgWEqpz9E9nRIo6NXLKXq7lkMpGT7v8e0CZB5calBe9uHobFuDAD/6gE81eNkn+7i+1uA5/toPfD1mh4CXvy4JVEFPENuhBClfexql9VBVJ9Cjnzarqqrjvnmrqocjwb+P/K7vSL0/dv0HvfhCapULiT8AAAAASUVORK5CYII="></nav><nav id="t"></nav><main><canvas id="c"></canvas></main><nav style="align-items:center;flex-wrap:nowrap"><button id="pb">Position</button> Thickness <input style="flex:1;min-width:0" id="w" type="range" min="1" max="30" value="4"> </nav><nav style="align-items:center;flex-wrap:nowrap"><button id="gb">Gradient 🎨</button>Stroke <input id="sc" type="color" value="#202020"> Fill <input id="fc" type="color" value="#f4ad19"></nav><nav style="align-items:center;flex-wrap:nowrap">W <input id="sw_" type="number" step="0.1" style="width:56px"> H <input id="sh_" type="number" step="0.1" style="width:56px"> <select id="su"><option>cm</option><option>inch</option></select> <button id="sok">OK</button></nav>
 <script>
-const c=document.getElementById('c'),g=c.getContext('2d'),W=document.getElementById('w');
-let objs=[],sel=null,mode='pencil',drag=null,past=[];
+const c=document.getElementById('c'),gx=c.getContext('2d'),W=document.getElementById('w');
+let g=gx,penOp=1,er={size:12,op:1,soft:false},objs=[],sel=null,mode='pencil',drag=null,past=[];
 let future=[];const save=()=>{past.push(JSON.stringify(objs));future=[]};
 const step=(from,to)=>{if(!from.length)return;to.push(JSON.stringify(objs));objs=JSON.parse(from.pop());sel=null;draw()};
 function path(o){g.beginPath();g.save();g.translate(o.x,o.y);g.rotate(o.a);
  if(o.t==='circle')g.ellipse(0,0,o.w/2,o.h/2,0,0,7);else if(o.t==='box')g.rect(-o.w/2,-o.h/2,o.w,o.h);
  else o.p.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0]*o.w,q[1]*o.h));g.restore()}
 let grid=false,exp=false;
+function item(o){path(o);g.globalAlpha=o.op??1;if(o.fill){g.fillStyle=paint(o,'f');g.fill()}g.lineWidth=o.s;g.strokeStyle=paint(o,'s');g.setLineDash([]);g.stroke();g.globalAlpha=1}
+const lc=document.createElement('canvas'),lg=lc.getContext('2d');
+function erased(o){lc.width=c.width;lc.height=c.height;g=lg;g.setTransform(Z,0,0,Z,0,0);g.lineCap=g.lineJoin='round';item(o);
+ g.globalCompositeOperation='destination-out';const C=Math.cos(o.a),S=Math.sin(o.a),big=Math.max(o.w,o.h);
+ for(const m of o.er){const r=m.r*big;g.filter=m.soft?'blur('+r*Z*.45+'px)':'none';g.globalAlpha=m.a;g.strokeStyle='#000';g.lineWidth=2*r*(m.soft?.8:1);g.beginPath();
+  m.p.forEach(([u,v],i)=>{const x=u*o.w,y=v*o.h;g[i?'lineTo':'moveTo'](o.x+x*C-y*S,o.y+x*S+y*C)});const[u,v]=m.p[0];g.lineTo(o.x+u*o.w*C-v*o.h*S+.01,o.y+u*o.w*S+v*o.h*C);g.stroke()}
+ g.filter='none';g.globalAlpha=1;g.globalCompositeOperation='source-over';g=gx;g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(lc,0,0);g.restore()}
 function draw(){setTimeout(fields);g.setTransform(Z,0,0,Z,0,0);g.clearRect(0,0,c.width,c.height);g.lineCap=g.lineJoin='round';
  if(grid&&!exp){const u=72/2.54;g.beginPath();g.setLineDash([]);for(let x=u;x<PW();x+=u){g.moveTo(x,0);g.lineTo(x,PH())}for(let y=u;y<PH();y+=u){g.moveTo(0,y);g.lineTo(PW(),y)}g.lineWidth=1/k;g.strokeStyle='#b8c4dd';g.stroke()}
- for(const o of objs){if(o.hide)continue;path(o);g.globalAlpha=o.op??1;if(o.fill){g.fillStyle=paint(o,'f');g.fill()}g.lineWidth=o.s;g.strokeStyle=paint(o,'s');g.setLineDash([]);g.stroke();g.globalAlpha=1}
+ for(const o of objs){if(o.hide)continue;if(o.er)erased(o);else item(o)}
  if(sel){const V=view();g.save();g.translate(V.x,V.y);g.rotate(V.a);g.strokeStyle='#1677ff';g.lineWidth=1.5/k;g.setLineDash([6/k,4/k]);g.strokeRect(-V.w/2-8/k,-V.h/2-8/k,V.w+16/k,V.h+16/k);g.setLineDash([]);g.font='bold '+12/k+'px sans-serif';g.textAlign='center';g.textBaseline='middle';
  for(const[hx,hy,i]of handles(V)){g.beginPath();g.arc(hx,hy,8/k,0,7);g.fillStyle='#fff';g.fill();g.stroke();g.fillStyle='#1565d8';g.fillText(i,hx,hy+.5)}g.restore()}}
 function handles(o){const x=o.w/2+8/k,y=o.h/2+8/k;return[[0,-y,'↕',0,-1],[0,y,'↕',0,1],[-x,0,'↔',-1,0],[x,0,'↔',1,0],[x,-y,'↻',0,0],[x,y,'⤡',1,1],[-x,-y,'✕',0,0,false,true]]}
 function grab(x,y){if(!sel)return null;const V=view(),dx=x-V.x,dy=y-V.y,u=dx*Math.cos(V.a)+dy*Math.sin(V.a),v=dy*Math.cos(V.a)-dx*Math.sin(V.a);
  let best=null,d=Math.min(18/k,Math.max(9/k,Math.hypot(u,v)));for(const h of handles(V)){const n=Math.hypot(u-h[0],v-h[1]);if(n<d){d=n;best=h}}return best}
 function make(t,pts){const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),x1=Math.min(...xs),y1=Math.min(...ys),w=Math.max(1,Math.max(...xs)-x1),h=Math.max(1,Math.max(...ys)-y1),x=x1+w/2,y=y1+h/2;
- return{t,x,y,w,h,a:0,s:+W.value,fill:false,sc:sc.value,fc:fc.value,p:pts.map(q=>[(q[0]-x)/w,(q[1]-y)/h])}}
+ return{t,op:t==='pencil'?penOp:1,x,y,w,h,a:0,s:+W.value,fill:false,sc:sc.value,fc:fc.value,p:pts.map(q=>[(q[0]-x)/w,(q[1]-y)/h])}}
 function hit(x,y){return[...objs].reverse().find(o=>{if(o.hide||o.lock)return false;const dx=x-o.x,dy=y-o.y,u=dx*Math.cos(o.a)+dy*Math.sin(o.a),v=dy*Math.cos(o.a)-dx*Math.sin(o.a);return Math.abs(u)<o.w/2+12&&Math.abs(v)<o.h/2+12})||null}
 const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/k,(e.clientY-r.top)/k]};
 // A picture made of touching strokes is selected, moved and resized as one.
@@ -66,7 +73,7 @@ function picture(first){const D=new Map(objs.map(o=>[o,dots(o)])),set=[first];
  return{set,box:boxOf(set.flatMap(o=>D.get(o)))}}
 const all=f=>edit(o=>{const{set,box}=picture(o),cx=(box[0]+box[2])/2,cy=(box[1]+box[3])/2;set.forEach(m=>f(m,cx,cy))});
 const turn=d=>all((o,cx,cy)=>{const r=d*Math.PI/180,C=Math.cos(r),S=Math.sin(r),dx=o.x-cx,dy=o.y-cy;o.x=cx+dx*C-dy*S;o.y=cy+dx*S+dy*C;o.a+=r}),
- flip=(x,y)=>all((o,cx,cy)=>{if(x<0)o.x=2*cx-o.x;if(y<0)o.y=2*cy-o.y;o.a=-o.a;o.p=o.p.map(q=>[q[0]*x,q[1]*y])});
+ flip=(x,y)=>all((o,cx,cy)=>{if(x<0)o.x=2*cx-o.x;if(y<0)o.y=2*cy-o.y;o.a=-o.a;o.p=o.p.map(q=>[q[0]*x,q[1]*y]);if(o.er)o.er=o.er.map(m=>({...m,p:m.p.map(q=>[q[0]*x,q[1]*y])}))});
 W.oninput=edit(o=>o.s=+W.value);
 sc.oninput=()=>edit(()=>{G=null;group().forEach(o=>o.sc=sc.value)})();fc.oninput=()=>edit(()=>{G=null;group().forEach(o=>{o.fc=fc.value;o.fill=true})})();
 try{objs=JSON.parse(localStorage.getItem('rr-objects'))||[]}catch(e){}
@@ -211,9 +218,36 @@ tool('Alignments','M12 2v6M9 5l3 3 3-3M12 22v-6M9 19l3-3 3 3M2 12h6M5 9l3 3-3 3M
 tool('Layers','M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5',b=>{drop.hidden=true;list(b,'ly',menus.Layers)});
 tool('Image','M3 5h18v14H3zM3 17l6-6 5 5 3-3 4 4M16 9h.1',soon('Image'));
 const colour_=tool('Colour','',()=>{cp.hidden=false;show()});colour_.innerHTML='<span style="width:28px;height:28px;background:#e57373;display:block"></span>';
+// Each tool shows only its own options at the bottom.
+const panel=(html_)=>{const d=document.createElement('div');d.hidden=true;d.style.cssText='background:#202532;padding:5px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px';d.innerHTML=html_;dl.after(d);return d};
+const range=(label,min,max,val)=>'<label style="display:flex;width:100%;gap:6px;align-items:center">'+label+'<input type="range" min="'+min+'" max="'+max+'" value="'+val+'" style="flex:1" data-r="'+label+'"></label>';
+const pens=panel('<div style="display:grid;grid-template-columns:repeat(10,1fr);gap:2px;width:100%"></div>'+range('Thickness',1,30,4)+range('Opacity',5,100,100)),
+ rub=panel(range('Size',3,60,12)+range('Opacity',5,100,100)+'<button class="on" data-s="0">Sharp</button><button data-s="1">Soft (feather)</button>'),
+ lay=panel(''),txt=panel('<span>Text options త్వరలో వస్తాయి</span>'),img=panel('<span>Image options త్వరలో వస్తాయి</span>');
+const sw=pens.firstChild;
+'#000000 #ffffff #757575 #d32f2f #e91e63 #9c27b0 #673ab7 #1565d8 #03a9f4 #009688 #2e7d32 #8bc34a #ffeb3b #f4ad19 #ff5722 #795548 #d4af37 #3f51b5 #00bcd4'.split(' ').forEach(v=>{const b=document.createElement('button');b.setAttribute('aria-label','Pencil '+v);b.style.cssText='height:28px;padding:0;border:2px solid #667;background:'+v;b.onclick=()=>{sc.value=v;[...sw.children].forEach(x=>x.style.borderColor=x===b?'#fff':'#667')};sw.append(b)});
+const any=document.createElement('input');any.type='color';any.title='New colour';any.style.cssText='width:100%;height:28px;padding:0';any.onchange=()=>sc.value=any.value;sw.append(any);
+pens.oninput=e=>{const n=e.target.dataset.r;if(n==='Thickness')W.value=e.target.value;if(n==='Opacity')penOp=e.target.value/100};
+rub.oninput=e=>{const n=e.target.dataset.r;if(n==='Size')er.size=+e.target.value;if(n==='Opacity')er.op=e.target.value/100};
+rub.onclick=e=>{const v=e.target.dataset.s;if(v===undefined)return;er.soft=v==='1';rub.querySelectorAll('button').forEach(b=>b.className=b===e.target?'on':'')};
+for(const[n,f]of menus.Layers){const b=document.createElement('button');b.textContent=n;b.onclick=f;lay.append(b)}
+function dock(n){const P={pencil:pens,eraser:rub,layers:lay,text:txt,image:img};for(const key in P)P[key].hidden=key!==n;dl.hidden=n!=='shape';pp.hidden=n!=='text';cp.hidden=true;size()}
+const btnOf=n=>tb.querySelector('[aria-label="'+n+'"]');
+for(const[n,f]of[['Move',b=>{pick('move');light(b);dock('move')}],['Pencil',b=>{pick('pencil');light(b);dock('pencil')}],['Eraser',b=>{mode='erase';sel=null;light(b);dock('eraser')}],
+ ['Text',b=>{light(b);dock('text')}],['Layers',b=>{light(b);dock('layers')}],['Image',b=>{light(b);dock('image')}]])btnOf(n).onclick=()=>{drop.hidden=true;f(btnOf(n))};
+btnOf('Shapes').addEventListener('click',()=>{light(btnOf('Shapes'));dock('shape')});
+// Eraser: each rub is stored on the object, so it moves and turns with it.
+let rubbing=null;
+function rubAt(p){const r=er.size/k;for(const o of objs){if(o.hide||o.lock)continue;const C=Math.cos(o.a),S=Math.sin(o.a),dx=p[0]-o.x,dy=p[1]-o.y,u=dx*C+dy*S,v=dy*C-dx*S;
+ let m=rubbing.get(o);if(!m){if(Math.abs(u)>o.w/2+r+o.s||Math.abs(v)>o.h/2+r+o.s)continue;m={p:[],r:r/Math.max(o.w,o.h),a:er.op,soft:er.soft};o.er=[...(o.er||[]),m];rubbing.set(o,m)}
+ m.p.push([u/o.w,v/o.h])}draw()}
+c.addEventListener('pointerdown',e=>{if(mode!=='erase')return;e.stopImmediatePropagation();c.setPointerCapture(e.pointerId);drop.hidden=true;save();rubbing=new Map();rubAt(at(e))},true);
+c.addEventListener('pointermove',e=>{if(mode!=='erase'||!rubbing)return;e.stopImmediatePropagation();rubAt(at(e))},true);
+for(const t of['pointerup','pointercancel'])c.addEventListener(t,()=>rubbing=null,true);
 addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs));localStorage.setItem('rr-page',JSON.stringify(page))}catch(e){}});
 let page=null,k=1,Z=1,zm=1;try{page=JSON.parse(localStorage.getItem('rr-page'))}catch(e){}
 const PW=()=>page?page.w:c.parentElement.clientWidth,PH=()=>page?page.h:c.parentElement.clientHeight;
 function size(){const m=c.parentElement,w=PW(),h=PH();k=Math.min(m.clientWidth/w,m.clientHeight/h)*(page?.96:1)*zm;c.style.width=w*k+'px';c.style.height=h*k+'px';Z=Math.min(k*devicePixelRatio,4096/Math.max(w,h));c.width=Math.round(w*Z);c.height=Math.round(h*Z);draw()}onresize=size;
 size();
+dock('pencil');
 </script></body></html>
