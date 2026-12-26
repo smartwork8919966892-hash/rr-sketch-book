@@ -11,35 +11,49 @@ function path(o){g.beginPath();g.save();g.translate(o.x,o.y);g.rotate(o.a);
  if(o.t==='circle')g.ellipse(0,0,o.w/2,o.h/2,0,0,7);else if(o.t==='box')g.rect(-o.w/2,-o.h/2,o.w,o.h);
  else o.p.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0]*o.w,q[1]*o.h));g.restore()}
 function draw(){const d=devicePixelRatio;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,c.width,c.height);g.lineCap=g.lineJoin='round';
- for(const o of objs){path(o);if(o.fill){g.fillStyle=o.fc;g.fill()}g.lineWidth=o.s;g.strokeStyle=o.sc;g.setLineDash([]);g.stroke()}
- if(sel){g.save();g.translate(sel.x,sel.y);g.rotate(sel.a);g.strokeStyle='#1677ff';g.lineWidth=1.5;g.setLineDash([6,4]);g.strokeRect(-sel.w/2-8,-sel.h/2-8,sel.w+16,sel.h+16);g.setLineDash([]);g.font='bold 12px sans-serif';g.textAlign='center';g.textBaseline='middle';
- for(const[hx,hy,i]of handles(sel)){g.beginPath();g.arc(hx,hy,8,0,7);g.fillStyle='#fff';g.fill();g.stroke();g.fillStyle='#1565d8';g.fillText(i,hx,hy+.5)}g.restore()}}
+ for(const o of objs){path(o);g.globalAlpha=o.op??1;if(o.fill){g.fillStyle=paint(o,'f');g.fill()}g.lineWidth=o.s;g.strokeStyle=paint(o,'s');g.setLineDash([]);g.stroke();g.globalAlpha=1}
+ if(sel){const V=view();g.save();g.translate(V.x,V.y);g.rotate(V.a);g.strokeStyle='#1677ff';g.lineWidth=1.5;g.setLineDash([6,4]);g.strokeRect(-V.w/2-8,-V.h/2-8,V.w+16,V.h+16);g.setLineDash([]);g.font='bold 12px sans-serif';g.textAlign='center';g.textBaseline='middle';
+ for(const[hx,hy,i]of handles(V)){g.beginPath();g.arc(hx,hy,8,0,7);g.fillStyle='#fff';g.fill();g.stroke();g.fillStyle='#1565d8';g.fillText(i,hx,hy+.5)}g.restore()}}
 function handles(o){const x=o.w/2+8,y=o.h/2+8;return[[0,-y,'↕',0,-1],[0,y,'↕',0,1],[-x,0,'↔',-1,0],[x,0,'↔',1,0],[x,-y,'↻',0,0]]}
-function grab(x,y){if(!sel)return null;const dx=x-sel.x,dy=y-sel.y,u=dx*Math.cos(sel.a)+dy*Math.sin(sel.a),v=dy*Math.cos(sel.a)-dx*Math.sin(sel.a);
- let best=null,d=Math.min(18,Math.max(9,Math.hypot(u,v)));for(const h of handles(sel)){const n=Math.hypot(u-h[0],v-h[1]);if(n<d){d=n;best=h}}return best}
+function grab(x,y){if(!sel)return null;const V=view(),dx=x-V.x,dy=y-V.y,u=dx*Math.cos(V.a)+dy*Math.sin(V.a),v=dy*Math.cos(V.a)-dx*Math.sin(V.a);
+ let best=null,d=Math.min(18,Math.max(9,Math.hypot(u,v)));for(const h of handles(V)){const n=Math.hypot(u-h[0],v-h[1]);if(n<d){d=n;best=h}}return best}
 function make(t,pts){const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),x1=Math.min(...xs),y1=Math.min(...ys),w=Math.max(1,Math.max(...xs)-x1),h=Math.max(1,Math.max(...ys)-y1),x=x1+w/2,y=y1+h/2;
  return{t,x,y,w,h,a:0,s:+W.value,fill:false,sc:sc.value,fc:fc.value,p:pts.map(q=>[(q[0]-x)/w,(q[1]-y)/h])}}
 function hit(x,y){return[...objs].reverse().find(o=>{const dx=x-o.x,dy=y-o.y,u=dx*Math.cos(o.a)+dy*Math.sin(o.a),v=dy*Math.cos(o.a)-dx*Math.sin(o.a);return Math.abs(u)<o.w/2+12&&Math.abs(v)<o.h/2+12})||null}
 const at=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
-c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);const p=at(e);if(mode==='move'){const h=grab(...p);if(h){drag={p,h,o:{...sel},moved:false};return}sel=hit(...p);if(sel){W.value=sel.s;sc.value=sel.sc;fc.value=sel.fc;drag={p,x:sel.x,y:sel.y,moved:false}}}else{sel=null;drag={pts:[p],o:null}}draw()};
+// A picture made of touching strokes is selected, moved and resized as one.
+let G=null;
+function group(){if(!sel)return[];if(!G||G[0]!==sel)G=picture(sel).set;return G}
+function view(){const s=group();if(s.length<2)return sel;const b=boxOf(s.flatMap(dots));return{x:(b[0]+b[2])/2,y:(b[1]+b[3])/2,w:b[2]-b[0],h:b[3]-b[1],a:0}}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);const p=at(e);
+ if(mode==='move'){let h=grab(...p);if(!h){sel=hit(...p);G=null}
+  if(sel){W.value=sel.s;sc.value=sel.sc;fc.value=sel.fc;drag={p,h,v:{...view()},m:group().map(o=>({o,b:{...o}})),moved:false}}}
+ else{sel=null;drag={pts:[p],o:null}}draw()};
 c.onpointermove=e=>{if(!drag)return;const p=at(e);
- if(mode==='move'){if(!drag.moved){save();drag.moved=true}if(!drag.h){sel.x=drag.x+p[0]-drag.p[0];sel.y=drag.y+p[1]-drag.p[1]}
- else{const o=drag.o,[,,,hx,hy]=drag.h,C=Math.cos(o.a),S=Math.sin(o.a),dx=p[0]-drag.p[0],dy=p[1]-drag.p[1];
-  if(!hx&&!hy)sel.a=o.a+Math.atan2(p[1]-o.y,p[0]-o.x)-Math.atan2(drag.p[1]-o.y,drag.p[0]-o.x);
-  else{sel.w=hx?Math.max(10,o.w+hx*(dx*C+dy*S)):o.w;sel.h=hy?Math.max(10,o.h+hy*(dy*C-dx*S)):o.h;
-   const mx=hx*(sel.w-o.w)/2,my=hy*(sel.h-o.h)/2;sel.x=o.x+mx*C-my*S;sel.y=o.y+mx*S+my*C}}}
- else{if(mode==='pencil')drag.pts.push(p);else drag.pts[1]=p;if(!drag.o){save();objs.push(drag.o=make(mode,drag.pts))}else Object.assign(drag.o,make(mode,drag.pts))}draw()};
+ if(mode!=='move'){if(mode==='pencil')drag.pts.push(p);else drag.pts[1]=p;if(!drag.o){save();objs.push(drag.o=make(mode,drag.pts))}else Object.assign(drag.o,make(mode,drag.pts));return draw()}
+ if(!drag.moved){save();drag.moved=true}
+ const{v,m,h}=drag,dx=p[0]-drag.p[0],dy=p[1]-drag.p[1];
+ if(!h)m.forEach(({o,b})=>{o.x=b.x+dx;o.y=b.y+dy});
+ else{const[,,,hx,hy]=h,C=Math.cos(v.a),S=Math.sin(v.a);
+  if(!hx&&!hy){const d=Math.atan2(p[1]-v.y,p[0]-v.x)-Math.atan2(drag.p[1]-v.y,drag.p[0]-v.x),K=Math.cos(d),N=Math.sin(d);
+   m.forEach(({o,b})=>{const u=b.x-v.x,w=b.y-v.y;o.x=v.x+u*K-w*N;o.y=v.y+u*N+w*K;o.a=b.a+d})}
+  else{const nw=hx?Math.max(10,v.w+hx*(dx*C+dy*S)):v.w,nh=hy?Math.max(10,v.h+hy*(dy*C-dx*S)):v.h,mx=hx*(nw-v.w)/2,my=hy*(nh-v.h)/2,nx=v.x+mx*C-my*S,ny=v.y+mx*S+my*C;
+   if(m.length<2)Object.assign(sel,{w:nw,h:nh,x:nx,y:ny});
+   else{const kx=nw/Math.max(1,v.w),ky=nh/Math.max(1,v.h);m.forEach(({o,b})=>{const up=Math.abs(Math.cos(b.a))>=Math.abs(Math.sin(b.a));o.x=nx+(b.x-v.x)*kx;o.y=ny+(b.y-v.y)*ky;o.w=b.w*(up?kx:ky);o.h=b.h*(up?ky:kx)})}}}
+ draw()};
 c.onpointerup=c.onpointercancel=()=>drag=null;
 function bar(id,list){for(const[n,f]of list){const b=document.createElement('button');b.textContent=n;b.onclick=()=>f(b);document.getElementById(id).append(b)}}
 bar('t',['move','pencil','line','circle','box'].map(m=>[m,b=>{mode=m;sel=null;document.querySelectorAll('#t button').forEach(x=>x.classList.toggle('on',x===b));draw()}]));
 document.querySelectorAll('#t button')[1].classList.add('on');
 const edit=f=>()=>{if(!sel)return;save();f(sel);draw()};
-const align=(h,v)=>edit(o=>{const C=Math.abs(Math.cos(o.a)),S=Math.abs(Math.sin(o.a)),bw=o.w*C+o.h*S+o.s,bh=o.w*S+o.h*C+o.s;if(h!==null)o.x=bw/2+(c.clientWidth-bw)*h;if(v!==null)o.y=bh/2+(c.clientHeight-bh)*v});
+const align=(h,v)=>edit(o=>{G=null;const set=group(),B=boxOf(set.flatMap(dots)),p=Math.max(...set.map(q=>q.s))/2,
+ dx=h===null?0:(c.clientWidth-(B[2]-B[0])-2*p)*h+p-B[0],dy=v===null?0:(c.clientHeight-(B[3]-B[1])-2*p)*v+p-B[1];set.forEach(q=>{q.x+=dx;q.y+=dy})});
 bar('a',[['⇤',align(0,null)],['↔',align(.5,null)],['⇥',align(1,null)],['⤒',align(null,0)],['↕',align(null,.5)],['⤓',align(null,1)],
 ['Rotate ▾',b=>{rm.hidden=!rm.hidden;rm.style.bottom=innerHeight-b.getBoundingClientRect().top+4+'px'}],['Big',edit(o=>{o.w*=1.15;o.h*=1.15})],['Small',edit(o=>{o.w/=1.15;o.h/=1.15})],['Fill',edit(o=>o.fill=!o.fill)],['Delete',edit(o=>{objs=objs.filter(x=>x!==o);sel=null})],
-['Copy',edit(o=>{objs.push(sel={...o,x:o.x+20,y:o.y+20})})],['Front',edit(o=>{objs=objs.filter(x=>x!==o).concat(o)})],
+['Copy',edit(o=>{objs.push(sel={...o,gid:null,x:o.x+20,y:o.y+20})})],['Front',edit(o=>{objs=objs.filter(x=>x!==o).concat(o)})],
 ['Save PNG',()=>{const k=sel;sel=null;draw();const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const q=t.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,t.width,t.height);q.drawImage(c,0,0);const a=document.createElement('a');a.href=t.toDataURL();a.download='rr-sketch.png';a.click();sel=k;draw()}],
 ['Main site',()=>location.href='./index.html'],
+['Colour 🎨',()=>{cp.hidden=!cp.hidden;show()}],
 ['Undo',()=>{if(past.length){objs=JSON.parse(past.pop());sel=null;draw()}}]]);
 const rm=document.createElement('div');rm.id='rm';rm.hidden=true;rm.style.cssText='position:fixed;left:8px;background:#202532;border:1px solid #465168;border-radius:8px;padding:6px;z-index:5';document.body.append(rm);
 // Points along an object's outline, used to find the strokes that touch each other.
@@ -62,6 +76,26 @@ c.addEventListener('pointerdown',()=>rm.hidden=true);
 W.oninput=edit(o=>o.s=+W.value);
 sc.oninput=edit(o=>o.sc=sc.value);fc.oninput=edit(o=>{o.fc=fc.value;o.fill=true});
 try{objs=JSON.parse(localStorage.getItem('rr-objects'))||[]}catch(e){}
+// Gradient spans the whole picture: strokes styled together share a gid.
+function paint(o,k){const col=k==='s'?o.sc:o.fc,q=o[k+'g'];if(!q||q.t==='solid')return col;
+ const B=boxOf((o.gid?objs.filter(x=>x.gid===o.gid):[o]).flatMap(dots)),x=(B[0]+B[2])/2,y=(B[1]+B[3])/2,w=B[2]-B[0],h=B[3]-B[1],r=q.ang*Math.PI/180,C=Math.cos(r),S=Math.sin(r),L=(Math.abs(w*C)+Math.abs(h*S))/2||1;
+ const gr=q.t==='linear'?g.createLinearGradient(x-C*L,y-S*L,x+C*L,y+S*L):g.createRadialGradient(x,y,0,x,y,Math.max(w,h)/2||1);gr.addColorStop(0,col);gr.addColorStop(1,q.c2);return gr}
+const cp=document.createElement('div');cp.hidden=true;cp.style.cssText='position:fixed;left:0;right:0;bottom:0;background:#202532;border-top:1px solid #465168;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:6';
+cp.innerHTML='<p id="msg" style="margin:0 0 6px"></p><button id="ks" class="on">Stroke</button> <button id="kf">Fill</button> <select id="gt"><option value="solid">Solid</option><option value="linear">Linear</option><option value="radial">Radial</option></select> <button id="c1" class="on">Colour 1</button> <button id="c2">Colour 2</button> <button id="cx">✕</button><div id="sw" style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:8px 0"></div>Angle <input id="an" type="range" min="0" max="360" value="0"><br>Opacity <input id="opa" type="range" min="0" max="100" value="100">';
+document.body.append(cp);
+const $=id=>cp.querySelector('#'+id);let K='s',N=1,held=false;
+function show(){$('msg').textContent=sel?'':'ముందు move తో object select చేయండి';$('ks').className=K==='s'?'on':'';$('kf').className=K==='f'?'on':'';
+ const q=sel&&sel[K+'g']||{t:'solid',ang:0};$('gt').value=q.t;$('an').value=q.ang;$('opa').value=Math.round((sel?.op??1)*100);$('c2').hidden=q.t==='solid';if(q.t==='solid')N=1;$('c1').className=N===1?'on':'';$('c2').className=N===2?'on':''}
+function apply(f){if(!sel)return show();if(!held){save();held=true}G=null;const set=group(),id=Date.now()+Math.random();set.forEach(o=>{o.gid=id;f(o)});draw()}
+const style=(o,ch)=>{o[K+'g']={t:'solid',ang:0,c2:'#1565d8',...o[K+'g'],...ch};if(K==='f')o.fill=true};
+function colour(v){held=false;apply(o=>{if(N===2)style(o,{c2:v});else{o[K+'c']=v;style(o,{})}});held=false}
+'#000000 #ffffff #757575 #d32f2f #e91e63 #9c27b0 #673ab7 #3f51b5 #1565d8 #03a9f4 #00bcd4 #009688 #2e7d32 #8bc34a #cddc39 #ffeb3b #f4ad19 #ff5722 #795548 #d4af37'.split(' ').forEach(v=>{const b=document.createElement('button');b.style.cssText='height:32px;border:1px solid #889;background:'+v;b.setAttribute('aria-label',v);b.onclick=()=>colour(v);$('sw').append(b)});
+const more=document.createElement('input');more.type='color';more.title='New colour';more.style.cssText='width:100%;height:32px';more.onchange=()=>colour(more.value);$('sw').append(more);
+$('ks').onclick=()=>{K='s';N=1;show()};$('kf').onclick=()=>{K='f';N=1;show()};$('c1').onclick=()=>{N=1;show()};$('c2').onclick=()=>{N=2;show()};$('cx').onclick=()=>cp.hidden=true;
+$('gt').onchange=()=>{const t=$('gt').value;held=false;apply(o=>style(o,{t}));held=false;show()};
+$('an').oninput=()=>apply(o=>style(o,{ang:+$('an').value}));$('opa').oninput=()=>apply(o=>o.op=$('opa').value/100);
+$('an').onchange=$('opa').onchange=()=>held=false;
+c.addEventListener('pointerup',()=>{if(!cp.hidden)show()});
 addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs))}catch(e){}});
 function size(){c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;draw()}onresize=size;size();
 </script></body></html>
