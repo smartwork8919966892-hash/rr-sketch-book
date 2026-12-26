@@ -36,11 +36,15 @@ document.querySelectorAll('#t button')[1].classList.add('on');
 const edit=f=>()=>{if(!sel)return;save();f(sel);draw()};
 const align=(h,v)=>edit(o=>{const C=Math.abs(Math.cos(o.a)),S=Math.abs(Math.sin(o.a)),bw=o.w*C+o.h*S+o.s,bh=o.w*S+o.h*C+o.s;if(h!==null)o.x=bw/2+(c.clientWidth-bw)*h;if(v!==null)o.y=bh/2+(c.clientHeight-bh)*v});
 bar('a',[['⇤',align(0,null)],['↔',align(.5,null)],['⇥',align(1,null)],['⤒',align(null,0)],['↕',align(null,.5)],['⤓',align(null,1)],
-['Rotate',edit(o=>o.a+=Math.PI/12)],['Big',edit(o=>{o.w*=1.15;o.h*=1.15})],['Small',edit(o=>{o.w/=1.15;o.h/=1.15})],['Fill',edit(o=>o.fill=!o.fill)],['Delete',edit(o=>{objs=objs.filter(x=>x!==o);sel=null})],
+['Rotate ▾',b=>{rm.hidden=!rm.hidden;rm.style.bottom=innerHeight-b.getBoundingClientRect().top+4+'px'}],['Big',edit(o=>{o.w*=1.15;o.h*=1.15})],['Small',edit(o=>{o.w/=1.15;o.h/=1.15})],['Fill',edit(o=>o.fill=!o.fill)],['Delete',edit(o=>{objs=objs.filter(x=>x!==o);sel=null})],
 ['Copy',edit(o=>{objs.push(sel={...o,x:o.x+20,y:o.y+20})})],['Front',edit(o=>{objs=objs.filter(x=>x!==o).concat(o)})],
 ['Save PNG',()=>{const k=sel;sel=null;draw();const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const q=t.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,t.width,t.height);q.drawImage(c,0,0);const a=document.createElement('a');a.href=t.toDataURL();a.download='rr-sketch.png';a.click();sel=k;draw()}],
 ['Main site',()=>location.href='./index.html'],
 ['Undo',()=>{if(past.length){objs=JSON.parse(past.pop());sel=null;draw()}}]]);
+const rm=document.createElement('div');rm.id='rm';rm.hidden=true;rm.style.cssText='position:fixed;left:8px;background:#202532;border:1px solid #465168;border-radius:8px;padding:6px;z-index:5';document.body.append(rm);
+const turn=d=>edit(o=>o.a+=d*Math.PI/180),flip=(x,y)=>edit(o=>{o.a=-o.a;o.p=o.p.map(q=>[q[0]*x,q[1]*y])});
+for(const[n,f]of[['90° CW',turn(90)],['90° CCW',turn(-90)],['180°',turn(180)],['Flip Horizontal',flip(-1,1)],['Flip Vertical',flip(1,-1)]]){const b=document.createElement('button');b.textContent=n;b.style.cssText='display:block;width:100%;margin:2px 0;text-align:left';b.onclick=()=>{f();rm.hidden=true};rm.append(b)}
+c.addEventListener('pointerdown',()=>rm.hidden=true);
 W.oninput=edit(o=>o.s=+W.value);
 sc.oninput=edit(o=>o.sc=sc.value);fc.oninput=edit(o=>{o.fc=fc.value;o.fill=true});
 try{objs=JSON.parse(localStorage.getItem('rr-objects'))||[]}catch(e){}
