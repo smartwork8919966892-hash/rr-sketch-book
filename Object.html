@@ -272,7 +272,11 @@ const tst={font:'Roboto',size:24,bold:false,ital:false,und:false,align:'left',sc
 const fontOf=(o,px)=>(o.ital?'italic ':'')+(o.bold?'bold ':'')+px+'px "'+o.font+'", "Noto Sans Telugu", sans-serif';
 const meas=document.createElement('canvas').getContext('2d');
 function lines(o){meas.font=fontOf(o,o.size);if(!o.para)return o.text.split('\n').map(t=>[t,true]);const out=[];
- for(const par of o.text.split('\n')){let cur='';for(const word of par.split(' ')){const next=cur?cur+' '+word:word;if(cur&&meas.measureText(next).width>o.w){out.push([cur,false]);cur=word}else cur=next}out.push([cur,true])}return out}
+ const wide=t=>meas.measureText(t).width>o.w;
+ // Split by whole letters, so Telugu vowel signs stay with their consonant.
+ const letters=t=>window.Intl&&Intl.Segmenter?[...new Intl.Segmenter('te',{granularity:'grapheme'}).segment(t)].map(x=>x.segment):[...t];
+ for(const par of o.text.split('\n')){let cur=null;for(const word of par.split(' ')){const next=cur===null?word:cur+' '+word;if(!wide(next)){cur=next;continue}
+  if(cur!==null){out.push([cur,false]);cur=null}let part='';for(const ch of letters(word)){if(part&&wide(part+ch)){out.push([part,false]);part=ch}else part+=ch}cur=part}out.push([cur||'',true])}return out}
 // Keeps point size and box in step: scaling the box changes pt, a paragraph's width reflows it.
 function layout(o){if(o.lh){const f=o.h/o.lh;o.size*=f;if(!o.para)o.xs*=(o.w/o.lw)/f}
  const L=lines(o);if(!o.para)o.w=Math.max(8,...L.map(l=>meas.measureText(l[0]).width))*o.xs;o.h=L.length*o.size*1.25;o.lw=o.w;o.lh=o.h;return L}
@@ -362,6 +366,14 @@ q('tadd').onclick=()=>ask('<b>కొత్త font</b><p>Font file (ttf / otf / 
  fontList();set({font})});
 fontList();objs.forEach(o=>{if(o.t==='text')ensure(o.font)});
 db().then(d=>{const cur=d.transaction('f').objectStore('f').openCursor();cur.onsuccess=()=>{const r=cur.result;if(!r)return;addFace(r.key,r.value).then(()=>{fontList();draw()});r.continue()}}).catch(()=>{});
+const tfb=document.createElement('button'),fl=document.createElement('div');tfb.id='tfb';tfb.style.cssText='flex:1;min-width:120px;text-align:left';q('tf').hidden=true;q('tf').after(tfb);
+fl.hidden=true;fl.style.cssText='position:fixed;z-index:8;width:220px;max-height:240px;overflow:auto;background:#202532;border:1px solid #465168;border-radius:8px;padding:4px';document.body.append(fl);
+const sync0=sync;sync=()=>{sync0();tfb.textContent=(target_()||tst).font+' ▴'};sync();
+tfb.onclick=()=>{if(!fl.hidden)return fl.hidden=true;fl.textContent='';for(const gr of q('tf').children){const h=document.createElement('div');h.textContent=gr.label;h.style.cssText='color:#aab1c2;padding:4px 6px;font-size:12px';fl.append(h);
+  for(const op of gr.children){const b=document.createElement('button');b.textContent=op.value;b.style.cssText='display:block;width:100%;text-align:left;padding:6px 8px;margin:1px 0;font-size:13px';if(op.value===(target_()||tst).font)b.className='on';
+   b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{fl.hidden=true;q('tf').value=op.value;q('tf').onchange();tfb.textContent=op.value+' ▴'};fl.append(b)}}
+ fl.hidden=false;const r=tfb.getBoundingClientRect();fl.style.left=Math.max(4,Math.min(r.left,innerWidth-232))+'px';fl.style.bottom=innerHeight-r.top+4+'px';fl.querySelector('.on')?.scrollIntoView({block:'center'})};
+for(const el_ of[c,tb,document.getElementById('m')])el_.addEventListener('pointerdown',()=>fl.hidden=true,true);
 addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs));localStorage.setItem('rr-page',JSON.stringify(page))}catch(e){}});
 let page=null,k=1,Z=1,zm=1;try{page=JSON.parse(localStorage.getItem('rr-page'))}catch(e){}
 const PW=()=>page?page.w:c.parentElement.clientWidth,PH=()=>page?page.h:c.parentElement.clientHeight;
