@@ -1,0 +1,49 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>RR Sketch Book - Objects</title>
+<meta name="claude:search" content="A small drawing test page where each pencil line, circle, box and line is a separate object. You can move, align, rotate, resize, fill and change thickness without cutting it.">
+<style>:root{--bg:#202532;--fg:#fff;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);box-sizing:border-box;color-scheme:dark}html,body{height:100%;margin:0}body{background:var(--bg);color:var(--fg);font:14px sans-serif;display:flex;flex-direction:column}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:6px}button{background:#343d50;color:var(--fg);border:0;border-radius:6px;padding:8px 10px}button.on{background:#1565d8}main{flex:1;min-height:0}canvas{width:100%;height:100%;background:#fff;touch-action:none;display:block}</style></head><body>
+<nav id="t"></nav><main><canvas id="c"></canvas></main><nav id="a"></nav><nav>Thickness <input id="w" type="range" min="1" max="30" value="4"> Stroke <input id="sc" type="color" value="#202020"> Fill <input id="fc" type="color" value="#f4ad19"></nav>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),W=document.getElementById('w');
+let objs=[],sel=null,mode='pencil',drag=null,past=[];
+const save=()=>past.push(JSON.stringify(objs));
+function path(o){g.beginPath();g.save();g.translate(o.x,o.y);g.rotate(o.a);
+ if(o.t==='circle')g.ellipse(0,0,o.w/2,o.h/2,0,0,7);else if(o.t==='box')g.rect(-o.w/2,-o.h/2,o.w,o.h);
+ else o.p.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0]*o.w,q[1]*o.h));g.restore()}
+function draw(){const d=devicePixelRatio;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,c.width,c.height);g.lineCap=g.lineJoin='round';
+ for(const o of objs){path(o);if(o.fill){g.fillStyle=o.fc;g.fill()}g.lineWidth=o.s;g.strokeStyle=o.sc;g.setLineDash([]);g.stroke()}
+ if(sel){g.save();g.translate(sel.x,sel.y);g.rotate(sel.a);g.strokeStyle='#1677ff';g.lineWidth=1.5;g.setLineDash([6,4]);g.strokeRect(-sel.w/2-8,-sel.h/2-8,sel.w+16,sel.h+16);g.setLineDash([]);g.font='bold 12px sans-serif';g.textAlign='center';g.textBaseline='middle';
+ for(const[hx,hy,i]of handles(sel)){g.beginPath();g.arc(hx,hy,8,0,7);g.fillStyle='#fff';g.fill();g.stroke();g.fillStyle='#1565d8';g.fillText(i,hx,hy+.5)}g.restore()}}
+function handles(o){const x=o.w/2+8,y=o.h/2+8;return[[0,-y,'↕',0,-1],[0,y,'↕',0,1],[-x,0,'↔',-1,0],[x,0,'↔',1,0],[x,-y,'↻',0,0]]}
+function grab(x,y){if(!sel)return null;const dx=x-sel.x,dy=y-sel.y,u=dx*Math.cos(sel.a)+dy*Math.sin(sel.a),v=dy*Math.cos(sel.a)-dx*Math.sin(sel.a);
+ let best=null,d=Math.min(18,Math.max(9,Math.hypot(u,v)));for(const h of handles(sel)){const n=Math.hypot(u-h[0],v-h[1]);if(n<d){d=n;best=h}}return best}
+function make(t,pts){const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),x1=Math.min(...xs),y1=Math.min(...ys),w=Math.max(1,Math.max(...xs)-x1),h=Math.max(1,Math.max(...ys)-y1),x=x1+w/2,y=y1+h/2;
+ return{t,x,y,w,h,a:0,s:+W.value,fill:false,sc:sc.value,fc:fc.value,p:pts.map(q=>[(q[0]-x)/w,(q[1]-y)/h])}}
+function hit(x,y){return[...objs].reverse().find(o=>{const dx=x-o.x,dy=y-o.y,u=dx*Math.cos(o.a)+dy*Math.sin(o.a),v=dy*Math.cos(o.a)-dx*Math.sin(o.a);return Math.abs(u)<o.w/2+12&&Math.abs(v)<o.h/2+12})||null}
+const at=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);const p=at(e);if(mode==='move'){const h=grab(...p);if(h){drag={p,h,o:{...sel},moved:false};return}sel=hit(...p);if(sel){W.value=sel.s;sc.value=sel.sc;fc.value=sel.fc;drag={p,x:sel.x,y:sel.y,moved:false}}}else{sel=null;drag={pts:[p],o:null}}draw()};
+c.onpointermove=e=>{if(!drag)return;const p=at(e);
+ if(mode==='move'){if(!drag.moved){save();drag.moved=true}if(!drag.h){sel.x=drag.x+p[0]-drag.p[0];sel.y=drag.y+p[1]-drag.p[1]}
+ else{const o=drag.o,[,,,hx,hy]=drag.h,C=Math.cos(o.a),S=Math.sin(o.a),dx=p[0]-drag.p[0],dy=p[1]-drag.p[1];
+  if(!hx&&!hy)sel.a=o.a+Math.atan2(p[1]-o.y,p[0]-o.x)-Math.atan2(drag.p[1]-o.y,drag.p[0]-o.x);
+  else{sel.w=hx?Math.max(10,o.w+hx*(dx*C+dy*S)):o.w;sel.h=hy?Math.max(10,o.h+hy*(dy*C-dx*S)):o.h;
+   const mx=hx*(sel.w-o.w)/2,my=hy*(sel.h-o.h)/2;sel.x=o.x+mx*C-my*S;sel.y=o.y+mx*S+my*C}}}
+ else{if(mode==='pencil')drag.pts.push(p);else drag.pts[1]=p;if(!drag.o){save();objs.push(drag.o=make(mode,drag.pts))}else Object.assign(drag.o,make(mode,drag.pts))}draw()};
+c.onpointerup=c.onpointercancel=()=>drag=null;
+function bar(id,list){for(const[n,f]of list){const b=document.createElement('button');b.textContent=n;b.onclick=()=>f(b);document.getElementById(id).append(b)}}
+bar('t',['move','pencil','line','circle','box'].map(m=>[m,b=>{mode=m;sel=null;document.querySelectorAll('#t button').forEach(x=>x.classList.toggle('on',x===b));draw()}]));
+document.querySelectorAll('#t button')[1].classList.add('on');
+const edit=f=>()=>{if(!sel)return;save();f(sel);draw()};
+const align=(h,v)=>edit(o=>{const C=Math.abs(Math.cos(o.a)),S=Math.abs(Math.sin(o.a)),bw=o.w*C+o.h*S+o.s,bh=o.w*S+o.h*C+o.s;if(h!==null)o.x=bw/2+(c.clientWidth-bw)*h;if(v!==null)o.y=bh/2+(c.clientHeight-bh)*v});
+bar('a',[['⇤',align(0,null)],['↔',align(.5,null)],['⇥',align(1,null)],['⤒',align(null,0)],['↕',align(null,.5)],['⤓',align(null,1)],
+['Rotate',edit(o=>o.a+=Math.PI/12)],['Big',edit(o=>{o.w*=1.15;o.h*=1.15})],['Small',edit(o=>{o.w/=1.15;o.h/=1.15})],['Fill',edit(o=>o.fill=!o.fill)],['Delete',edit(o=>{objs=objs.filter(x=>x!==o);sel=null})],
+['Copy',edit(o=>{objs.push(sel={...o,x:o.x+20,y:o.y+20})})],['Front',edit(o=>{objs=objs.filter(x=>x!==o).concat(o)})],
+['Save PNG',()=>{const k=sel;sel=null;draw();const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const q=t.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,t.width,t.height);q.drawImage(c,0,0);const a=document.createElement('a');a.href=t.toDataURL();a.download='rr-sketch.png';a.click();sel=k;draw()}],
+['Main site',()=>location.href='./index.html'],
+['Undo',()=>{if(past.length){objs=JSON.parse(past.pop());sel=null;draw()}}]]);
+W.oninput=edit(o=>o.s=+W.value);
+sc.oninput=edit(o=>o.sc=sc.value);fc.oninput=edit(o=>{o.fc=fc.value;o.fill=true});
+try{objs=JSON.parse(localStorage.getItem('rr-objects'))||[]}catch(e){}
+addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs))}catch(e){}});
+function size(){c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;draw()}onresize=size;size();
+</script></body></html>
