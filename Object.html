@@ -42,7 +42,21 @@ bar('a',[['⇤',align(0,null)],['↔',align(.5,null)],['⇥',align(1,null)],['�
 ['Main site',()=>location.href='./index.html'],
 ['Undo',()=>{if(past.length){objs=JSON.parse(past.pop());sel=null;draw()}}]]);
 const rm=document.createElement('div');rm.id='rm';rm.hidden=true;rm.style.cssText='position:fixed;left:8px;background:#202532;border:1px solid #465168;border-radius:8px;padding:6px;z-index:5';document.body.append(rm);
-const turn=d=>edit(o=>o.a+=d*Math.PI/180),flip=(x,y)=>edit(o=>{o.a=-o.a;o.p=o.p.map(q=>[q[0]*x,q[1]*y])});
+// Points along an object's outline, used to find the strokes that touch each other.
+function dots(o){const C=Math.cos(o.a),S=Math.sin(o.a),W2=o.w/2,H2=o.h/2;let v;
+ if(o.t==='circle')v=Array.from({length:65},(_,i)=>[W2*Math.cos(i*Math.PI/32),H2*Math.sin(i*Math.PI/32)]);
+ else if(o.t==='box')v=[[-W2,-H2],[W2,-H2],[W2,H2],[-W2,H2],[-W2,-H2]];else v=o.p.map(q=>[q[0]*o.w,q[1]*o.h]);
+ const out=[];v.forEach((q,i)=>{const r=v[i+1]||q,n=Math.max(1,Math.ceil(Math.hypot(r[0]-q[0],r[1]-q[1])/4));for(let k=0;k<n;k++){const u=q[0]+(r[0]-q[0])*k/n,w=q[1]+(r[1]-q[1])*k/n;out.push([o.x+u*C-w*S,o.y+u*S+w*C])}});return out}
+const boxOf=d=>[Math.min(...d.map(q=>q[0])),Math.min(...d.map(q=>q[1])),Math.max(...d.map(q=>q[0])),Math.max(...d.map(q=>q[1]))];
+// The picture: everything touching the selected stroke, or lying inside it.
+function picture(first){const D=new Map(objs.map(o=>[o,dots(o)])),set=[first];
+ for(let i=0;i<set.length;i++){const m=set[i],A=boxOf(D.get(m));for(const o of objs){if(set.includes(o))continue;const B=boxOf(D.get(o)),gap=(m.s+o.s)/2+6;
+  const inside=(m.t==='circle'||m.t==='box')&&B[0]>=A[0]&&B[1]>=A[1]&&B[2]<=A[2]&&B[3]<=A[3];
+  if(inside||D.get(o).some(q=>D.get(m).some(r=>Math.hypot(q[0]-r[0],q[1]-r[1])<=gap)))set.push(o)}}
+ return{set,box:boxOf(set.flatMap(o=>D.get(o)))}}
+const all=f=>edit(o=>{const{set,box}=picture(o),cx=(box[0]+box[2])/2,cy=(box[1]+box[3])/2;set.forEach(m=>f(m,cx,cy))});
+const turn=d=>all((o,cx,cy)=>{const r=d*Math.PI/180,C=Math.cos(r),S=Math.sin(r),dx=o.x-cx,dy=o.y-cy;o.x=cx+dx*C-dy*S;o.y=cy+dx*S+dy*C;o.a+=r}),
+ flip=(x,y)=>all((o,cx,cy)=>{if(x<0)o.x=2*cx-o.x;if(y<0)o.y=2*cy-o.y;o.a=-o.a;o.p=o.p.map(q=>[q[0]*x,q[1]*y])});
 for(const[n,f]of[['90° CW',turn(90)],['90° CCW',turn(-90)],['180°',turn(180)],['Horizontal',flip(-1,1)],['Vertical',flip(1,-1)]]){const b=document.createElement('button');b.textContent=n;b.style.cssText='display:block;width:100%;margin:2px 0;text-align:left';b.onclick=()=>{f();rm.hidden=true};rm.append(b)}
 c.addEventListener('pointerdown',()=>rm.hidden=true);
 W.oninput=edit(o=>o.s=+W.value);
