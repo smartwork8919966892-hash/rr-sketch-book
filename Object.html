@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>RR Sketch Book - Objects</title>
 <meta name="claude:search" content="A small drawing test page where each pencil line, circle, box and line is a separate object. You can move, align, rotate, resize, fill and change thickness without cutting it.">
 <style>:root{--bg:#202532;--fg:#fff;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);box-sizing:border-box;color-scheme:dark}html,body{height:100%;margin:0}body{background:var(--bg);color:var(--fg);font:14px sans-serif;display:flex;flex-direction:column}
-nav{display:flex;flex-wrap:wrap;gap:4px;padding:6px}button{background:#343d50;color:var(--fg);border:0;border-radius:6px;padding:8px 10px}button.on{background:#1565d8}main{flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#8a8f9a}canvas{flex:none;background:#fff;touch-action:none;display:block}</style></head><body>
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:6px}button{background:#343d50;color:var(--fg);border:0;border-radius:6px;padding:8px 10px}button.on{background:#1565d8}main{flex:1;min-height:0;overflow:auto;display:flex;background:#8a8f9a}canvas{flex:none;margin:auto;background:#fff;touch-action:none;display:block}</style></head><body>
 <nav id="m" style="align-items:center;gap:1px;border-bottom:1px solid #465168"><img alt="RR Pencil" height="44" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADgAAABgCAMAAAB/hUG2AAAAwFBMVEUAAADr6+v34wTypgf5+fnopmeysa/ocwP//wDkZaGnp6X0pQHpkwSllwNnXwL9AQBTCAHzl6J2dnXtlwarqqiXbAa0ZwcNCwL6l8jx0QKurqzf3970fnPuxwLX1tPqZFpqagVXptzhmmLYxJ6vyt7XVJh/DACpKAq5H2WysgD/AP/jeB3kbqcHAwakvNTYQ43/tGr/qqr//3gfaaCQHw7bHHfll17kk7G1eZewnWHxEorg4LMBAQENP2wAAJk/X79UsQsZAAAAQHRSTlMA/Pz6Bfv3DQH6FBNW/v8B//MIoWb+CPj+n5WhC2tk/wL+q/r+FgIIBQMB/2hY/qwDAwL+/whvrPYFGxyR/wUIMWqTRQAABGlJREFUeNrdmGt3okgQhguaprkIRARJNKMxxlwmJjPZyWUuuzv//19tVXWDGDU0nrNfpk/0JDk8vG/XjVaA/395n4+hsicPUXrrt0hs9YJvT1k/l3C7Hg6Hb+sVQN6LW72d8hqub+Hc3qf3MzwNw3A4JHRlT3qwPh2GvJANV/Bix0X51KFl2DB8yawiFEHkmGVQgFsbn16kBX18nTL4BTyrDU5rQUR9DVrUUA45M36L/LJt1fO8fUbz6UYPX1ffw3ANqx1bu5H55TROffzxfRQ835KLZtEuGcHMkUL6jw3sf//5LqhoabZD5gFI13WFGF5pzPcneLdNBKLpjPZC+9za6xgGLi9UNWDxeQN60UQ7mb6TvIDANUsIQ0atG3tgQAe3Gc28Nu62SFr5Vl/Vis40or1uolQlLVDyDvNW5Iom5M6M8m0kM3hwWxxLts144Dvbyyj+BZ8MlWpQPhZto1uKBqT1C8a1XJIKViwuvKCd/CY2xi4LenQ/KTRZEjf6vVuTRdstFqjhHEdsdijUvt7JWxwJ5qZ9BeWeMTHActhDFltc04bClY6zZPBa7R8Qk8YozWwSvGKQcTaqDvSsblZUNDtcwAKDs6T/odkRxAdmklewRGGczpxv1cIIEqgCdXC4FFLCCNNOf2So+O0RQ8OOJUYmPjheAhhh4MeQcdGMlo5PuXAWC8A9KhUcBONogFfGeAP8iSl3lEFy7H8oiEoKLz0jMG6qFBX/eZQfCtLlA+M1UE1XyKurDkHs94wkB3AXk9NNGwpxoz6evjGF5+w6CODM7FBXaYcgSgZakpyWzxuwS7DepbrA9/LkhHqptBHEwKoMJT+hU/f5RC8stmvV/YxRnBJKouFKK8HGrOveN4LCRlCTFM/yeT6HOdzbCrJb0pzjOWE4v6eQBpZnIhVQuclQhsztHRgHmuSM0jefM4dVaimIpd4abNj4cGcpmA3aU1+MlCWpnbY0RQzKikOnSVJzo4/n2xZIMU2FBkeYVFxji4yYmKYJgwM0wGbHljEVSZmQ1I+ICsmmeOpSxV1y8gFuRqQYW8Y0YT0Bs0iNLPdosp8SKfUMt4lqUE8pfpAu9fOGJ61VMlCQQX5sXN7YZfGdUzozzrrPtYqc4kGBOS245LNE1Fng6DRxk7KqBVk06vyQwoM4dTmHOjTtY09HTEVqyu2tASddVmP9cEtSru9/G8miC7zjZJT6HDVoPm74uedZ9jA3IR48+DQxsduie5KaTgzw8mIyKaAzjXfUGWmSctkMsrhOgtfdUpTFtEr1uAjoyI3LckwlSVKyUwVgPYhpTGEWE3ZqD3Khpri004seigMaNhq0aMGdXnR7brFJv+j1iKLBONZHFL3FrIfgWEqpz9E9nRIo6NXLKXq7lkMpGT7v8e0CZB5calBe9uHobFuDAD/6gE81eNkn+7i+1uA5/toPfD1mh4CXvy4JVEFPENuhBClfexql9VBVJ9Cjnzarqqrjvnmrqocjwb+P/K7vSL0/dv0HvfhCapULiT8AAAAASUVORK5CYII="></nav><nav id="t"></nav><main><canvas id="c"></canvas></main><nav id="a"></nav><nav>Thickness <input id="w" type="range" min="1" max="30" value="4"> Stroke <input id="sc" type="color" value="#202020"> Fill <input id="fc" type="color" value="#f4ad19"></nav>
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d'),W=document.getElementById('w');
@@ -102,7 +102,7 @@ function newPage(){ask('<b>New page</b><p>పాత drawing పోతుంద�
  const t=v('pg'),U=v('un')==='cm'?72/2.54:72;let w=0,h=0;
  if(t==='A4')[w,h]=[595.28,841.89];if(t==='A3')[w,h]=[841.89,1190.55];if(t==='Custom'){w=v('cw')*U;h=v('ch')*U;if(!(w>=20&&h>=20&&w<=5000&&h<=5000))return note('Size సరిగ్గా ఇవ్వండి')}
  if(w&&v('or')==='Landscape'&&w<h||w&&v('or')==='Portrait'&&t!=='Custom'&&w>h)[w,h]=[h,w];
- save();objs=[];sel=null;handle=null;fname='';page=w?{w,h,dpi:+v('dp')}:null;size()})}
+ save();objs=[];sel=null;zm=1;handle=null;fname='';page=w?{w,h,dpi:+v('dp')}:null;size()})}
 // Writes the chosen DPI into the file so it prints at the right size.
 async function withDpi(blob,type,dpi){const d=new Uint8Array(await blob.arrayBuffer());
  if(type==='jpg'){if(d[3]===0xE0){d[13]=1;d[14]=d[16]=dpi>>8;d[15]=d[17]=dpi&255}return new Blob([d],{type:'image/jpeg'})}
@@ -132,15 +132,25 @@ const menus={File:[['New',newPage],['Save',saveFile],['Save As',saveAs]],
  Image:[['90° CW',()=>turn(90)()],['90° CCW',()=>turn(-90)()],['180°',()=>turn(180)()],['Horizontal',()=>flip(-1,1)()],['Vertical',()=>flip(1,-1)()],['Fill on/off',whole(set=>{const v=!set[0].fill;set.forEach(o=>o.fill=v)})],['Colour',()=>{cp.hidden=false;show()}]],
  Layers:[['Bring to front',whole(set=>{objs=objs.filter(o=>!set.includes(o)).concat(objs.filter(o=>set.includes(o)))})],['Send to back',whole(set=>{objs=objs.filter(o=>set.includes(o)).concat(objs.filter(o=>!set.includes(o)))})],
   ['Hide',whole(set=>{set.forEach(o=>o.hide=true);sel=null})],['Lock',whole(set=>{set.forEach(o=>o.lock=true);sel=null})],['Show / unlock all',()=>{save();objs.forEach(o=>o.hide=o.lock=false);draw()}]],
- View:[['Grid on/off',()=>c.style.background=c.style.background.includes('gradient')?'#fff':'repeating-linear-gradient(#0000 0 23px,#ccd 23px 24px),repeating-linear-gradient(90deg,#0000 0 23px,#ccd 23px 24px),#fff']]};
+ View:[['Zoom in',()=>zoom(zm*1.25)],['Zoom out',()=>zoom(zm/1.25)],['Fit',()=>zoom(1)],['Grid on/off',()=>c.style.background=c.style.background.includes('gradient')?'#fff':'repeating-linear-gradient(#0000 0 23px,#ccd 23px 24px),repeating-linear-gradient(90deg,#0000 0 23px,#ccd 23px 24px),#fff']]};
 const menuButton=(text,f)=>{const b=document.createElement('button');b.textContent=text;b.style.cssText='background:none;padding:8px 5px';b.onclick=()=>f(b);document.getElementById('m').append(b);return b};
 for(const name in menus)menuButton(name,b=>{const same=!drop.hidden&&drop.dataset.n===name;drop.hidden=same;if(same)return;drop.dataset.n=name;drop.textContent='';
  for(const[n,f]of menus[name]){const i=document.createElement('button');i.textContent=n;i.style.cssText='display:block;width:100%;text-align:left;margin:2px 0';i.onclick=()=>{drop.hidden=true;f()};drop.append(i)}
  const r=b.getBoundingClientRect();drop.style.top=r.bottom+2+'px';drop.style.left=Math.max(4,Math.min(r.left,innerWidth-180))+'px'});
 menuButton('↶',()=>step(past,future)).setAttribute('aria-label','Undo');menuButton('↷',()=>step(future,past)).setAttribute('aria-label','Redo');
 c.addEventListener('pointerdown',()=>drop.hidden=true);
+// Zoom keeps the middle of the view in place. Two fingers pan and pinch.
+function zoom(z,at_){const m=c.parentElement,r=m.getBoundingClientRect(),o=c.getBoundingClientRect(),[x,y]=at_||[r.left+m.clientWidth/2,r.top+m.clientHeight/2],u=(x-o.left)/k,v=(y-o.top)/k;
+ zm=Math.min(8,Math.max(.25,z));size();const n=c.getBoundingClientRect();m.scrollLeft+=n.left+u*k-x;m.scrollTop+=n.top+v*k-y}
+const touches=new Map();let pinch=null,before=0;
+const two=()=>{const[a,b]=[...touches.values()];return{d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2}};
+c.addEventListener('pointerdown',e=>{if(!touches.size)before=past.length;touches.set(e.pointerId,[e.clientX,e.clientY]);
+ if(touches.size>1){e.stopImmediatePropagation();drag=null;if(past.length>before){objs=JSON.parse(past.pop());sel=null}pinch=two();draw()}},true);
+c.addEventListener('pointermove',e=>{if(!touches.has(e.pointerId))return;touches.set(e.pointerId,[e.clientX,e.clientY]);if(!pinch)return;e.stopImmediatePropagation();if(touches.size<2)return;
+ const n=two(),m=c.parentElement;m.scrollLeft-=n.x-pinch.x;m.scrollTop-=n.y-pinch.y;if(Math.abs(n.d/pinch.d-1)>.03){zoom(zm*n.d/pinch.d,[n.x,n.y]);pinch=n}else pinch={...n,d:pinch.d}},true);
+for(const t of['pointerup','pointercancel'])c.addEventListener(t,e=>{touches.delete(e.pointerId);if(!touches.size)pinch=null},true);
 addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs));localStorage.setItem('rr-page',JSON.stringify(page))}catch(e){}});
-let page=null,k=1,Z=1;try{page=JSON.parse(localStorage.getItem('rr-page'))}catch(e){}
+let page=null,k=1,Z=1,zm=1;try{page=JSON.parse(localStorage.getItem('rr-page'))}catch(e){}
 const PW=()=>page?page.w:c.parentElement.clientWidth,PH=()=>page?page.h:c.parentElement.clientHeight;
-function size(){const m=c.parentElement,w=PW(),h=PH();k=Math.min(m.clientWidth/w,m.clientHeight/h)*(page?.96:1);c.style.width=w*k+'px';c.style.height=h*k+'px';Z=k*devicePixelRatio;c.width=Math.round(w*Z);c.height=Math.round(h*Z);draw()}onresize=size;
+function size(){const m=c.parentElement,w=PW(),h=PH();k=Math.min(m.clientWidth/w,m.clientHeight/h)*(page?.96:1)*zm;c.style.width=w*k+'px';c.style.height=h*k+'px';Z=Math.min(k*devicePixelRatio,4096/Math.max(w,h));c.width=Math.round(w*Z);c.height=Math.round(h*Z);draw()}onresize=size;
 </script></body></html>
