@@ -350,8 +350,8 @@ const SETS={'తెలుగు':'Noto Sans Telugu,Noto Serif Telugu,Anek Telugu
  Display:'Bebas Neue,Anton,Abril Fatface,Righteous,Bangers,Fredoka,Alfa Slab One,Luckiest Guy,Monoton,Press Start 2P,Orbitron,Audiowide,Bungee,Rubik Glitch,Creepster,Comfortaa,Titan One,Passion One,Russo One,Black Ops One'};
 const read=(key,d)=>{try{return JSON.parse(localStorage.getItem(key))||d}catch(e){return d}};
 let mine=read('rr-fonts',[]),files=[];const loaded=new Set();
-function ensure(name){if(files.includes(name))return Promise.resolve();if(!loaded.has(name)){loaded.add(name);const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+name.replace(/ /g,'+')+'&display=swap';
- l.ready=new Promise(r=>{l.onload=r;l.onerror=()=>{loaded.delete(name);note('Font load కాలేదు: '+name)}});loaded['_'+name]=l.ready;document.head.append(l)}
+function ensure(name,quiet){if(files.includes(name))return Promise.resolve();if(!loaded.has(name)){loaded.add(name);const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+name.replace(/ /g,'+')+'&display=swap';
+ l.ready=new Promise(r=>{l.onload=r;l.onerror=()=>{loaded.delete(name);if(!quiet)note('Font load కాలేదు: '+name)}});loaded['_'+name]=l.ready;document.head.append(l)}
  return loaded['_'+name].then(()=>document.fonts.load('24px "'+name+'"','Aaఅ'))}
 function fontList(){const tf=q('tf'),group=(n,list)=>'<optgroup label="'+n+'">'+list.map(f=>'<option>'+f+'</option>').join('')+'</optgroup>';
  tf.innerHTML=(mine.length+files.length?group('నా fonts',[...files,...mine]):'')+Object.entries(SETS).map(([n,v])=>group(n,v.split(','))).join('');tf.value=(target_()||tst).font}
@@ -369,10 +369,13 @@ db().then(d=>{const cur=d.transaction('f').objectStore('f').openCursor();cur.ons
 const tfb=document.createElement('button'),fl=document.createElement('div');tfb.id='tfb';tfb.style.cssText='flex:1;min-width:120px;text-align:left';q('tf').hidden=true;q('tf').after(tfb);
 fl.hidden=true;fl.style.cssText='position:fixed;z-index:8;width:220px;max-height:240px;overflow:auto;background:#202532;border:1px solid #465168;border-radius:8px;padding:4px';document.body.append(fl);
 const sync0=sync;sync=()=>{sync0();tfb.textContent=(target_()||tst).font+' ▴'};sync();
-tfb.onclick=()=>{if(!fl.hidden)return fl.hidden=true;fl.textContent='';for(const gr of q('tf').children){const h=document.createElement('div');h.textContent=gr.label;h.style.cssText='color:#aab1c2;padding:4px 6px;font-size:12px';fl.append(h);
-  for(const op of gr.children){const b=document.createElement('button');b.textContent=op.value;b.style.cssText='display:block;width:100%;text-align:left;padding:6px 8px;margin:1px 0;font-size:13px';if(op.value===(target_()||tst).font)b.className='on';
-   b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{fl.hidden=true;q('tf').value=op.value;q('tf').onchange();tfb.textContent=op.value+' ▴'};fl.append(b)}}
- fl.hidden=false;const r=tfb.getBoundingClientRect();fl.style.left=Math.max(4,Math.min(r.left,innerWidth-232))+'px';fl.style.bottom=innerHeight-r.top+4+'px';fl.querySelector('.on')?.scrollIntoView({block:'center'})};
+// Each name is shown in its own font (loaded as it scrolls into view). OK closes the list.
+tfb.onclick=()=>{if(!fl.hidden)return;fl.textContent='';const sc_=document.createElement('div'),ok=document.createElement('button');sc_.style.cssText='overflow:auto;max-height:240px';ok.textContent='OK';ok.className='on';ok.style.cssText='display:block;width:100%;margin-top:4px';ok.onpointerdown=e=>e.preventDefault();ok.onclick=()=>fl.hidden=true;fl.append(sc_,ok);
+ const see=new IntersectionObserver(es=>es.forEach(x=>{if(!x.isIntersecting)return;see.unobserve(x.target);ensure(x.target.dataset.font,true)}),{root:sc_,rootMargin:'60px'});
+ for(const gr of q('tf').children){const h=document.createElement('div');h.textContent=gr.label;h.style.cssText='color:#aab1c2;padding:4px 6px;font-size:12px';sc_.append(h);
+  for(const op of gr.children){const b=document.createElement('button');b.dataset.font=op.value;b.textContent=gr.label==='తెలుగు'?op.value+' · తెలుగు అ ఆ':op.value;b.style.cssText='display:block;width:100%;text-align:left;padding:6px 8px;margin:1px 0;font-size:17px;font-family:"'+op.value+'",sans-serif';if(op.value===(target_()||tst).font)b.className='on';
+   b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{sc_.querySelectorAll('button').forEach(x=>x.className=x===b?'on':'');q('tf').value=op.value;q('tf').onchange();tfb.textContent=op.value+' ▴'};sc_.append(b);see.observe(b)}}
+ fl.hidden=false;const r=tfb.getBoundingClientRect();fl.style.maxHeight='none';fl.style.left=Math.max(4,Math.min(r.left,innerWidth-232))+'px';fl.style.bottom=innerHeight-r.top+4+'px';sc_.querySelector('.on')?.scrollIntoView({block:'center'})};
 for(const el_ of[c,tb,document.getElementById('m')])el_.addEventListener('pointerdown',()=>fl.hidden=true,true);
 // Position is its own tool: highlighted, with only position options below.
 btnOf('Alignments').onclick=()=>{drop.hidden=true;mode='move';light(btnOf('Alignments'));dock('position');pp.hidden=false;size()};
