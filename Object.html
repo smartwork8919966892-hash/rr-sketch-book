@@ -374,6 +374,13 @@ tfb.onclick=()=>{if(!fl.hidden)return fl.hidden=true;fl.textContent='';for(const
    b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{fl.hidden=true;q('tf').value=op.value;q('tf').onchange();tfb.textContent=op.value+' ▴'};fl.append(b)}}
  fl.hidden=false;const r=tfb.getBoundingClientRect();fl.style.left=Math.max(4,Math.min(r.left,innerWidth-232))+'px';fl.style.bottom=innerHeight-r.top+4+'px';fl.querySelector('.on')?.scrollIntoView({block:'center'})};
 for(const el_ of[c,tb,document.getElementById('m')])el_.addEventListener('pointerdown',()=>fl.hidden=true,true);
+// Position is its own tool: highlighted, with only position options below.
+btnOf('Alignments').onclick=()=>{drop.hidden=true;mode='move';light(btnOf('Alignments'));dock('position');pp.hidden=false;size()};
+// Copy keeps the whole picture; Paste puts it beside, or exactly where it was.
+let clip=null,pasted=0;
+function paste(inPlace){if(!clip)return note('ముందు object select చేసి Copy చేయండి');const d=inPlace?0:20*++pasted,id=Date.now();
+ const n=JSON.parse(clip).map(o=>({...o,x:o.x+d,y:o.y+d,gid:o.gid?id:null,name:'',lock:false,link:false,hide:false}));save();objs.push(...n);sel=n[0];G=null;draw()}
+menus.Edit=[['Copy',()=>{if(!sel)return note('ముందు object select చేయండి');G=null;clip=JSON.stringify(group());pasted=0}],['Paste',()=>paste(false)],['Paste in same place',()=>paste(true)],...menus.Edit.filter(([n])=>n==='Duplicate'||n==='Delete')];
 addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs));localStorage.setItem('rr-page',JSON.stringify(page))}catch(e){}});
 let page=null,k=1,Z=1,zm=1;try{page=JSON.parse(localStorage.getItem('rr-page'))}catch(e){}
 const PW=()=>page?page.w:c.parentElement.clientWidth,PH=()=>page?page.h:c.parentElement.clientHeight;
