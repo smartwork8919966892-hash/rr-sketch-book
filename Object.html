@@ -420,13 +420,31 @@ function setPage(w,h){save();(past.pg=past.pg||{})[past.length-1]=page;page={w,h
 function resizePage(){const U=72/2.54;ask('<b>Resize (cm)</b><p>W <input id="rw" type="number" step="0.1" style="width:70px" value="'+(PW()/U).toFixed(1)+'"> H <input id="rh" type="number" step="0.1" style="width:70px" value="'+(PH()/U).toFixed(1)+'"></p>Drawing <select id="rs"><option value="0">అలాగే ఉంచు</option><option value="1">Page తో scale చేయి</option></select>',v=>{
  const w=v('rw')*U,h=v('rh')*U;if(!(w>=20&&h>=20&&w<=5000&&h<=5000))return note('Size సరిగ్గా ఇవ్వండి');const f=Math.min(w/PW(),h/PH());setPage(w,h);
  if(v('rs')==='1')objs.forEach(o=>{o.x*=f;o.y*=f;o.w*=f;o.h*=f;o.s*=f;if(o.t==='text'){o.size*=f;o.ls=(o.ls||0)*f;o.lh=0}});sel=null;size()})}
+// Crop: drag a box, adjust its sides, then OK. No messages.
 let cropping=null;
-function startCrop(){sel=null;draw();cropping={};note('OK నొక్కి, page మీద కావలసిన భాగం చుట్టూ box లాగండి')}
 const stage=c.parentElement,inPage=e=>{const p=at(e);return[Math.max(0,Math.min(PW(),p[0])),Math.max(0,Math.min(PH(),p[1]))]};
-stage.addEventListener('pointerdown',e=>{if(!cropping)return;e.stopPropagation();e.preventDefault();cropping.a=inPage(e);stage.setPointerCapture(e.pointerId)},true);
-stage.addEventListener('pointermove',e=>{if(!cropping?.a)return;e.stopPropagation();const p=inPage(e),a=cropping.a;draw();g.save();g.lineWidth=2/k;g.setLineDash([6/k,4/k]);g.strokeStyle='#1677ff';g.strokeRect(a[0],a[1],p[0]-a[0],p[1]-a[1]);g.restore()},true);
-stage.addEventListener('pointerup',e=>{if(!cropping?.a)return;e.stopPropagation();const p=inPage(e),a=cropping.a,x=Math.min(a[0],p[0]),y=Math.min(a[1],p[1]),w=Math.abs(p[0]-a[0]),h=Math.abs(p[1]-a[1]);cropping=null;
- if(w<20||h<20)return draw();setPage(w,h);objs.forEach(o=>{o.x-=x;o.y-=y});size()},true);
+const plus=document.createElement('div');plus.textContent='+';plus.hidden=true;plus.style.cssText='position:fixed;transform:translate(-50%,-50%);font:200 44px sans-serif;color:#000;text-shadow:0 0 3px #fff;pointer-events:none;z-index:6';
+const cbar=document.createElement('div');cbar.hidden=true;cbar.style.cssText='position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px;background:#202532;z-index:8';cbar.innerHTML='<button id="cno" style="flex:1;padding:12px">Cancel</button><button id="cok" class="on" style="flex:1;padding:12px">OK</button>';document.body.append(plus,cbar);
+function drawCrop(){draw();const b=cropping?.b;if(!b)return;const[x1,y1,x2,y2]=b,mx=(x1+x2)/2,my=(y1+y2)/2;g.save();
+ g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.rect(0,0,PW(),PH());g.rect(x1,y1,x2-x1,y2-y1);g.fill('evenodd');g.strokeStyle='#1677ff';g.lineWidth=2/k;g.strokeRect(x1,y1,x2-x1,y2-y1);
+ for(const[x,y]of[[mx,y1],[mx,y2],[x1,my],[x2,my]]){g.beginPath();g.arc(x,y,9/k,0,7);g.fillStyle='#fff';g.fill();g.stroke()}g.restore()}
+function endCrop(){if(!cropping)return;cropping=null;plus.hidden=cbar.hidden=true;c.style.cursor='';draw()}
+function startCrop(){finish();sel=null;cropping={};const r=c.getBoundingClientRect();plus.style.left=r.left+r.width/2+'px';plus.style.top=r.top+r.height/2+'px';plus.hidden=cbar.hidden=false;c.style.cursor='crosshair';draw()}
+const follow=e=>{plus.style.left=e.clientX+'px';plus.style.top=e.clientY+'px'};
+stage.addEventListener('pointerdown',e=>{if(!cropping)return;e.stopPropagation();e.preventDefault();stage.setPointerCapture(e.pointerId);follow(e);plus.hidden=false;
+ const p=inPage(e),b=cropping.b,t=22/k;let d=null;
+ if(b){const[x1,y1,x2,y2]=b,inX=p[0]>x1-t&&p[0]<x2+t,inY=p[1]>y1-t&&p[1]<y2+t;
+  const side=[inY&&Math.abs(p[0]-x1)<t,inX&&Math.abs(p[1]-y1)<t,inY&&Math.abs(p[0]-x2)<t,inX&&Math.abs(p[1]-y2)<t];
+  if(side.some(Boolean))d={side};else if(p[0]>x1&&p[0]<x2&&p[1]>y1&&p[1]<y2)d={move:[...b],at:p}}
+ if(!d){cropping.b=[...p,...p];d={side:[false,false,true,true]}}cropping.d=d;drawCrop()},true);
+stage.addEventListener('pointermove',e=>{if(!cropping)return;follow(e);const d=cropping.d;if(!d)return;e.stopPropagation();const p=inPage(e),b=cropping.b;
+ if(d.move){const[x1,y1,x2,y2]=d.move,dx=Math.max(-x1,Math.min(PW()-x2,p[0]-d.at[0])),dy=Math.max(-y1,Math.min(PH()-y2,p[1]-d.at[1]));cropping.b=[x1+dx,y1+dy,x2+dx,y2+dy]}
+ else d.side.forEach((on,i)=>{if(on)b[i]=p[i%2]});drawCrop()},true);
+for(const t of['pointerup','pointercancel'])stage.addEventListener(t,e=>{if(!cropping?.d)return;e.stopPropagation();cropping.d=null;const[a,b_,c_,d_]=cropping.b;cropping.b=[Math.min(a,c_),Math.min(b_,d_),Math.max(a,c_),Math.max(b_,d_)];plus.hidden=true;drawCrop()},true);
+cbar.querySelector('#cno').onclick=endCrop;
+cbar.querySelector('#cok').onclick=()=>{const b=cropping.b;if(!b||b[2]-b[0]<20||b[3]-b[1]<20)return endCrop();const[x,y,x2,y2]=b;setPage(x2-x,y2-y);objs.forEach(o=>{o.x-=x;o.y-=y});endCrop();size()};
+tb.addEventListener('pointerdown',endCrop,true);document.getElementById('m').addEventListener('pointerdown',endCrop,true);
+addEventListener('resize',()=>setTimeout(()=>{if(cropping)drawCrop()},60));
 menus.File=[menus.File[0],['Open',openFile],...menus.File.slice(1),['Save Project (.rr)',saveProject],['Resize',resizePage],['Crop',startCrop]];
 // ---- Click sound ----
 let sound=localStorage.getItem('rr-sound')!=='off',ac=null;
@@ -504,7 +522,11 @@ stg.addEventListener('pointerdown',e=>{if(mode!=='smudge'){if(!win.hidden){e.sto
  if(!cv||!cv.getContext){const[m,k_]=toImage(o.t==='image'?{...o}:o);if(o.t==='image'){m.w=o.w;m.h=o.h;const x=document.createElement('canvas');x.width=o.w*2;x.height=o.h*2;x.getContext('2d').drawImage(pics[o.src],0,0,x.width,x.height);x.complete=true;cv=x}else cv=k_;
   m.src='smudge:'+Date.now();pics[m.src]=cv;objs[objs.indexOf(o)]=m;n=m}else{const x=document.createElement('canvas');x.width=cv.width;x.height=cv.height;x.getContext('2d').drawImage(cv,0,0);x.complete=true;cv=x;n.src='smudge:'+Date.now();pics[n.src]=cv}
  rubS={o:n,cv,last:local(n,at(e))};sel=null;draw()},true);
-stg.addEventListener('pointermove',e=>{if(!rubS)return;const{o,cv}=rubS,t=cv.getContext('2d'),to=local(o,at(e)),from=rubS.last,r=sm.size/k*2,steps=Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])/Math.max(2,r/4));
+stg.addEventListener('pointermove',e=>{if(!rubS)return;const{o}=rubS,r=sm.size/k*2;let{cv}=rubS,to=local(o,at(e));
+ // grow the picture before the finger reaches its edge, so paint is never cut off in a box
+ const need=2*r+4;if(Math.min(to[0],to[1],cv.width-to[0],cv.height-to[1])<need){const G=Math.ceil(Math.max(need-to[0],need-to[1],to[0]+need-cv.width,to[1]+need-cv.height))+80;
+  if(Math.max(cv.width,cv.height)+2*G<=4096){const x=document.createElement('canvas');x.width=cv.width+2*G;x.height=cv.height+2*G;x.getContext('2d').drawImage(cv,G,G);x.complete=true;cv=rubS.cv=x;pics[o.src]=x;o.w+=G;o.h+=G;rubS.last=[rubS.last[0]+G,rubS.last[1]+G];to=local(o,at(e))}}
+ const t=cv.getContext('2d'),from=rubS.last,steps=Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])/Math.max(2,r/4));
  for(let i=1;i<=steps;i++){const a=[0,1].map(j=>from[j]+(to[j]-from[j])*(i-1)/steps),b=[0,1].map(j=>from[j]+(to[j]-from[j])*i/steps);T.width=T.height=Math.ceil(2*r);const q=T.getContext('2d');q.beginPath();q.arc(r,r,r,0,7);q.clip();q.drawImage(cv,a[0]-r,a[1]-r,2*r,2*r,0,0,2*r,2*r);t.globalAlpha=sm.str;t.drawImage(T,b[0]-r,b[1]-r)}
  t.globalAlpha=1;rubS.last=to;draw()},true);
 addEventListener('pointerup',()=>{if(!rubS)return;const{o,cv}=rubS;rubS=null;const url=cv.toDataURL();pics[url]=cv;o.src=url;draw()});
