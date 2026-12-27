@@ -14,14 +14,14 @@ function path(o){g.beginPath();g.save();g.translate(o.x,o.y);g.rotate(o.a);
 let grid=false,exp=false;
 function item(o){if(o.br)return brushItem(o);if(o.t==='text')return textItem(o);if(o.t==='image')return imageItem(o);path(o);g.globalAlpha=o.op??1;if(o.fill){g.fillStyle=paint(o,'f');g.fill()}g.lineWidth=o.s;g.strokeStyle=paint(o,'s');g.setLineDash([]);g.stroke();g.globalAlpha=1}
 const lc=document.createElement('canvas'),lg=lc.getContext('2d');
-function erased(o){lc.width=c.width;lc.height=c.height;g=lg;g.setTransform(Z,0,0,Z,0,0);g.lineCap=g.lineJoin='round';item(o);
+function erased(o){const back=g;lc.width=c.width;lc.height=c.height;g=lg;g.setTransform(Z,0,0,Z,0,0);g.lineCap=g.lineJoin='round';item(o);
  g.globalCompositeOperation='destination-out';const C=Math.cos(o.a),S=Math.sin(o.a),big=Math.max(o.w,o.h);
  for(const m of o.er){const r=m.r*big;g.filter=m.soft?'blur('+r*Z*.45+'px)':'none';g.globalAlpha=m.a;g.strokeStyle='#000';g.lineWidth=2*r*(m.soft?.8:1);g.beginPath();
   m.p.forEach(([u,v],i)=>{const x=u*o.w,y=v*o.h;g[i?'lineTo':'moveTo'](o.x+x*C-y*S,o.y+x*S+y*C)});const[u,v]=m.p[0];g.lineTo(o.x+u*o.w*C-v*o.h*S+.01,o.y+u*o.w*S+v*o.h*C);g.stroke()}
- g.filter='none';g.globalAlpha=1;g.globalCompositeOperation='source-over';g=gx;g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(lc,0,0);g.restore()}
+ g.filter='none';g.globalAlpha=1;g.globalCompositeOperation='source-over';g=back;g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(lc,0,0);g.restore()}
 function draw(){setTimeout(fields);setTimeout(()=>window.layers_&&layers_());g.setTransform(Z,0,0,Z,0,0);g.clearRect(0,0,c.width,c.height);g.lineCap=g.lineJoin='round';
  if(grid&&!exp){const u=72/2.54;g.beginPath();g.setLineDash([]);for(let x=u;x<PW();x+=u){g.moveTo(x,0);g.lineTo(x,PH())}for(let y=u;y<PH();y+=u){g.moveTo(0,y);g.lineTo(PW(),y)}g.lineWidth=1/k;g.strokeStyle='#b8c4dd';g.stroke()}
- for(const o of objs){if(o.hide)continue;if(o.er)erased(o);else item(o)}
+ for(const o of objs){if(o.hide)continue;fxDraw(o)}
  if(sel){const V=view();g.save();g.translate(V.x,V.y);g.rotate(V.a);g.strokeStyle='#1677ff';g.lineWidth=1.5/k;g.setLineDash([6/k,4/k]);g.strokeRect(-V.w/2-8/k,-V.h/2-8/k,V.w+16/k,V.h+16/k);g.setLineDash([]);g.font='bold '+12/k+'px sans-serif';g.textAlign='center';g.textBaseline='middle';
  for(const[hx,hy,i]of handles(V)){g.beginPath();g.arc(hx,hy,8/k,0,7);g.fillStyle='#fff';g.fill();g.stroke();g.fillStyle='#1565d8';g.fillText(i,hx,hy+.5)}g.restore()}}
 function handles(o){const x=o.w/2+8/k,y=o.h/2+8/k;return[[0,-y,'↕',0,-1],[0,y,'↕',0,1],[-x,0,'↔',-1,0],[x,0,'↔',1,0],[x,-y,'↻',0,0],[x,y,'⤡',1,1],[-x,-y,'✕',0,0,false,true]]}
@@ -468,6 +468,48 @@ const SHAPES={'Triangle':ring_(3),'Right triangle':xy('0,0 10,10 0,10'),'Diamond
 function moreShapes(){ask('<b>Shapes</b><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-height:50vh;overflow:auto;margin-top:8px">'+Object.entries(SHAPES).map(([n,P])=>'<button data-sh="'+n+'" title="'+n+'" aria-label="'+n+'" style="padding:4px"><svg viewBox="-.6 -.6 1.2 1.2" width="100%" height="34" fill="none" stroke="currentColor" stroke-width=".07"><polygon points="'+P.map(q=>q.join()).join(' ')+'"/></svg></button>').join('')+'</div>',()=>{});
  box.querySelector('#yes').hidden=true;box.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{box.hidden=true;box.style.display='none';shapeKind=b.dataset.sh;mode='shape';sel=null;light(btnOf('Shapes'));dock('shape');draw()})}
 btnOf('Shapes').addEventListener('click',()=>{if(drop.hidden||drop.querySelector('[data-more]'))return;const b=document.createElement('button');b.dataset.more=1;b.textContent='★ Shapes…';b.style.cssText='display:block;width:100%;text-align:left;margin:2px 0';b.onclick=()=>{drop.hidden=true;moreShapes()};drop.append(b)});
+// ---- Effects: live, on any object ----
+const A=document.createElement('canvas'),T=document.createElement('canvas');
+const tone=(h,a)=>'rgba('+[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))+','+a+')';
+function fxDraw(o){const sh=o.t!=='text'&&o.shadow,ln=o.t!=='text'&&o.line;if(!(sh||ln||o.blur))return o.er?erased(o):item(o);
+ const back=g;A.width=c.width;A.height=c.height;g=A.getContext('2d');g.setTransform(Z,0,0,Z,0,0);g.lineCap=g.lineJoin='round';o.er?erased(o):item(o);g=back;
+ let src=A;if(ln){T.width=A.width;T.height=A.height;const t=T.getContext('2d');t.drawImage(A,0,0);t.globalCompositeOperation='source-in';t.fillStyle=ln.c;t.fillRect(0,0,T.width,T.height);
+  const B=document.createElement('canvas');B.width=A.width;B.height=A.height;const b=B.getContext('2d'),r=ln.w*Z;b.globalAlpha=ln.op;for(let i=0;i<24;i++)b.drawImage(T,Math.cos(i*Math.PI/12)*r,Math.sin(i*Math.PI/12)*r);b.globalAlpha=1;b.drawImage(A,0,0);src=B}
+ g.save();g.setTransform(1,0,0,1,0,0);if(o.blur)g.filter='blur('+o.blur*Z+'px)';if(sh){g.shadowColor=tone(sh.c,sh.op);g.shadowOffsetX=g.shadowOffsetY=sh.d*Z;g.shadowBlur=sh.bl*Z}g.drawImage(src,0,0);g.restore()}
+const win=document.createElement('div');win.hidden=true;win.style.cssText='position:fixed;left:40px;top:35%;width:230px;background:#202532;border:1px solid #667;border-radius:10px;z-index:8;box-shadow:0 4px 18px #0008';document.body.append(win);
+let undoTo=null,sm={size:16,str:.6};
+const shut=keep=>{if(!keep&&undoTo!==null&&past.length>undoTo){objs=JSON.parse(past[undoTo]);past.length=undoTo;sel=null}undoTo=null;win.hidden=true;if(mode==='smudge'){mode='move';light(btnOf('Move'))}draw()};
+function openWin(title,body){win.innerHTML='<div id="bar" style="padding:8px 10px;background:#343d50;border-radius:10px 10px 0 0;touch-action:none;cursor:move"><b>✥ '+title+'</b></div><div style="padding:4px 10px 10px">'+body+'<div style="display:flex;gap:6px;margin-top:8px"><button id="wc" style="flex:1">Cancel</button><button id="wo" class="on" style="flex:1">OK</button></div></div>';
+ win.hidden=false;win.querySelector('#wc').onclick=()=>shut(false);win.querySelector('#wo').onclick=()=>shut(true);const bar_=win.querySelector('#bar');let d=null;
+ bar_.onpointerdown=e=>{d=[e.clientX-win.offsetLeft,e.clientY-win.offsetTop];bar_.setPointerCapture(e.pointerId)};bar_.onpointerup=()=>d=null;
+ bar_.onpointermove=e=>{if(!d)return;win.style.left=Math.max(0,Math.min(innerWidth-win.offsetWidth,e.clientX-d[0]))+'px';win.style.top=Math.max(0,Math.min(innerHeight-60,e.clientY-d[1]))+'px'}}
+const sl=(n,id,min,max,v)=>'<label style="display:block;margin-top:6px">'+n+'<input data-k="'+id+'" type="range" min="'+min+'" max="'+max+'" value="'+v+'" style="width:100%"></label>';
+function effect2(kind){finish();if(!sel)return note('ముందు object / text select చేయండి');G=null;const set=group(),o=set[0];undoTo=null;
+ const sh=kind==='shadow',bl=kind==='blur',v=o[kind]||{c:sh?'#000000':'#d32f2f',op:sh?.5:1,d:4,bl:4,w:3};
+ openWin({shadow:'Drop shadow',line:'Stroke',blur:'Blur'}[kind],bl?sl('Blur','b',0,20,o.blur||0):'<p>Colour <input data-k="c" type="color" value="'+v.c+'"></p>'+sl('Opacity','op',0,100,v.op*100)+(sh?sl('Distance','d',0,30,v.d)+sl('Blur','bl',0,30,v.bl):sl('Thickness','w',1,20,v.w)));
+ const apply=()=>{if(undoTo===null){save();undoTo=past.length-1}const q_=k_=>win.querySelector('[data-k="'+k_+'"]')?.value;
+  set.forEach(m=>{if(bl)m.blur=+q_('b');else m[kind]={c:q_('c'),op:q_('op')/100,d:+q_('d'),bl:+q_('bl'),w:+q_('w')}});draw()};
+ win.oninput=apply;if(!bl)apply()}
+// Smudge turns the object into a picture, then drags its colours with the finger.
+function toImage(o){const pad=40,S=2,cv=document.createElement('canvas');cv.width=Math.ceil((o.w+2*pad)*S);cv.height=Math.ceil((o.h+2*pad)*S);
+ const copy={...o,a:0,x:o.w/2+pad,y:o.h/2+pad,shadow:null,line:o.t==='text'?o.line:null,blur:0,op:1,gid:null},back=g,z=Z;Z=S;g=cv.getContext('2d');g.setTransform(S,0,0,S,0,0);g.lineCap=g.lineJoin='round';
+ const cw=c.width,ch=c.height;c.width=cv.width;c.height=cv.height;copy.er?erased(copy):item(copy);c.width=cw;c.height=ch;g=back;Z=z;cv.complete=true;
+ const n={t:'image',x:o.x,y:o.y,w:cv.width/S,h:cv.height/S,a:o.a,s:0,p:[],op:o.op??1,src:'',shadow:o.t==='text'?null:o.shadow,line:o.t==='text'?null:o.line,blur:o.blur,name:''};return[n,cv]}
+function smudge(){finish();openWin('Smudge','<p>Object మీద వేలితో రుద్దండి</p>'+sl('Size','z',5,50,sm.size)+sl('Strength','s',10,95,sm.str*100));mode='smudge';undoTo=null;
+ win.oninput=()=>{sm.size=+win.querySelector('[data-k="z"]').value;sm.str=win.querySelector('[data-k="s"]').value/100}}
+let rubS=null;const local=(o,p)=>{const C=Math.cos(o.a),S=Math.sin(o.a),x=p[0]-o.x,y=p[1]-o.y;return[(x*C+y*S+o.w/2)*2,(y*C-x*S+o.h/2)*2]};
+const stg=c.parentElement;
+stg.addEventListener('pointerdown',e=>{if(mode!=='smudge'){if(!win.hidden){e.stopPropagation();shut(true)}return}e.stopPropagation();e.preventDefault();const o=hit(...at(e));if(!o)return;stg.setPointerCapture(e.pointerId);
+ if(undoTo===null){save();undoTo=past.length-1}else save();let n=o,cv=o.t==='image'&&pics[o.src];
+ if(!cv||!cv.getContext){const[m,k_]=toImage(o.t==='image'?{...o}:o);if(o.t==='image'){m.w=o.w;m.h=o.h;const x=document.createElement('canvas');x.width=o.w*2;x.height=o.h*2;x.getContext('2d').drawImage(pics[o.src],0,0,x.width,x.height);x.complete=true;cv=x}else cv=k_;
+  m.src='smudge:'+Date.now();pics[m.src]=cv;objs[objs.indexOf(o)]=m;n=m}else{const x=document.createElement('canvas');x.width=cv.width;x.height=cv.height;x.getContext('2d').drawImage(cv,0,0);x.complete=true;cv=x;n.src='smudge:'+Date.now();pics[n.src]=cv}
+ rubS={o:n,cv,last:local(n,at(e))};sel=null;draw()},true);
+stg.addEventListener('pointermove',e=>{if(!rubS)return;const{o,cv}=rubS,t=cv.getContext('2d'),to=local(o,at(e)),from=rubS.last,r=sm.size/k*2,steps=Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])/Math.max(2,r/4));
+ for(let i=1;i<=steps;i++){const a=[0,1].map(j=>from[j]+(to[j]-from[j])*(i-1)/steps),b=[0,1].map(j=>from[j]+(to[j]-from[j])*i/steps);T.width=T.height=Math.ceil(2*r);const q=T.getContext('2d');q.beginPath();q.arc(r,r,r,0,7);q.clip();q.drawImage(cv,a[0]-r,a[1]-r,2*r,2*r,0,0,2*r,2*r);t.globalAlpha=sm.str;t.drawImage(T,b[0]-r,b[1]-r)}
+ t.globalAlpha=1;rubS.last=to;draw()},true);
+addEventListener('pointerup',()=>{if(!rubS)return;const{o,cv}=rubS;rubS=null;const url=cv.toDataURL();pics[url]=cv;o.src=url;draw()});
+tb.addEventListener('pointerdown',()=>{if(!win.hidden)shut(true)},true);
+menus.Effects=[['Drop shadow',()=>effect2('shadow')],['Stroke',()=>effect2('line')],['Blur',()=>effect2('blur')],['Smudge',smudge]];
 addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs));localStorage.setItem('rr-page',JSON.stringify(page))}catch(e){}});
 let page=null,k=1,Z=1,zm=1;try{page=JSON.parse(localStorage.getItem('rr-page'))}catch(e){}
 const PW=()=>page?page.w:c.parentElement.clientWidth,PH=()=>page?page.h:c.parentElement.clientHeight;
