@@ -42,7 +42,7 @@ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);const p=at(e);
   if(sel){W.value=sel.s;sc.value=sel.sc;fc.value=sel.fc;drag={p,h,v:{...view()},m:group().map(o=>({o,b:{...o}})),moved:false}}}
  else{sel=null;drag={pts:[p],o:null}}draw()};
 c.onpointermove=e=>{if(!drag)return;const p=at(e);
- if(mode!=='move'){if(mode==='pencil')drag.pts.push(p);else drag.pts[1]=p;if(!drag.o){save();objs.push(drag.o=make(mode,drag.pts))}else Object.assign(drag.o,make(mode,drag.pts));return draw()}
+ if(mode!=='move'){if(mode==='pencil')drag.pts.push(p);else{const[x0,y0]=drag.pts[0],d=Math.max(Math.abs(p[0]-x0),Math.abs(p[1]-y0));drag.pts[1]=locked&&mode!=='line'?[x0+d*(p[0]<x0?-1:1),y0+d*(p[1]<y0?-1:1)]:p}if(!drag.o){save();objs.push(drag.o=make(mode,drag.pts))}else Object.assign(drag.o,make(mode,drag.pts));return draw()}
  if(!drag.moved){save();drag.moved=true}
  const{v,m,h}=drag,dx=p[0]-drag.p[0],dy=p[1]-drag.p[1];
  if(!h)m.forEach(({o,b})=>{o.x=b.x+dx;o.y=b.y+dy});
