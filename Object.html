@@ -659,10 +659,11 @@ setTimeout(()=>{if(sessionStorage.getItem('rr-live'))return;sessionStorage.setIt
  if(!unsaved())return clearFile();ask('<p>Do you need a backup of the previous file?</p>',()=>{});box.querySelector('#no').onclick=()=>{box.hidden=true;box.style.display='none';clearFile()}},0);
 function closeFile(){finish();closing=false;if(!unsaved()){save();return clearFile()}
  ask('<p>Close చేసే ముందు save చేయాలా?<br><small>OK = save, Cancel = save లేకుండా close</small></p>',()=>{closing=true;saveFile()});box.querySelector('#no').onclick=()=>{box.hidden=true;box.style.display='none';save();clearFile()}}
-function turnPage(kind){const w=PW(),h=PH(),dpi=page?page.dpi:300;save();(past.pg=past.pg||{})[past.length-1]=page;
- for(const o of objs){const{x,y}=o;if(kind==='cw'){o.x=h-y;o.y=x;o.a+=Math.PI/2}else if(kind==='ccw'){o.x=y;o.y=w-x;o.a-=Math.PI/2}else{const fx=kind==='h'?-1:1,fy=-fx;if(fx<0)o.x=w-x;else o.y=h-y;o.a=-o.a;
-   if(o.t==='text'||o.t==='image'){if(fx<0)o.mx=!o.mx;else o.my=!o.my}if(o.p)o.p=o.p.map(q=>[q[0]*fx,q[1]*fy]);if(o.er)o.er=o.er.map(m_=>({...m_,p:m_.p.map(q=>[q[0]*fx,q[1]*fy])}))}}
- page=kind==='cw'||kind==='ccw'?{w:h,h:w,dpi}:{w,h,dpi};sel=null;size()}
+function turnPage(kind){const w=PW(),h=PH(),dpi=page?page.dpi:300;
+ if(kind==='h'&&w>=h)return note('Page ఇప్పటికే అడ్డంగానే ఉంది');if(kind==='v'&&h>=w)return note('Page ఇప్పటికే నిలువుగానే ఉంది');
+ save();(past.pg=past.pg||{})[past.length-1]=page;
+ for(const o of objs){const{x,y}=o;if(kind==='cw'){o.x=h-y;o.y=x;o.a+=Math.PI/2}else if(kind==='ccw'){o.x=y;o.y=w-x;o.a-=Math.PI/2}else{o.x=x*h/w;o.y=y*w/h}}
+ page={w:h,h:w,dpi};sel=null;zm=1;size()}
 function pageSetup(){finish();const U=72/2.54;ask('<b>Page Setup</b><p>Canvas size (cm)<br>W <input id="rw" type="number" step="0.1" style="width:62px" value="'+(PW()/U).toFixed(1)+'"> H <input id="rh" type="number" step="0.1" style="width:62px" value="'+(PH()/U).toFixed(1)+'"></p><p>Rotate canvas</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px"><button data-t="cw">90° CW</button><button data-t="ccw">90° CCW</button><button data-t="h">Horizontal</button><button data-t="v">Vertical</button></div>',v=>{
  const w=v('rw')*U,h=v('rh')*U;if(!(w>=20&&h>=20&&w<=5000&&h<=5000))return note('Size సరిగ్గా ఇవ్వండి');if(Math.abs(w-PW())>1||Math.abs(h-PH())>1){setPage(w,h);size()}});
  box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{box.hidden=true;box.style.display='none';turnPage(b.dataset.t)})}
