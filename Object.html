@@ -69,7 +69,7 @@ function dots(o){const C=Math.cos(o.a),S=Math.sin(o.a),W2=o.w/2,H2=o.h/2;let v;
 const boxOf=d=>[Math.min(...d.map(q=>q[0])),Math.min(...d.map(q=>q[1])),Math.max(...d.map(q=>q[0])),Math.max(...d.map(q=>q[1]))];
 // The picture: everything touching the selected stroke, or lying inside it.
 function picture(first){if(multi&&multi.includes(first)){const set=[first,...multi.filter(x=>x!==first&&objs.includes(x))];return{set,box:boxOf(set.flatMap(dots))}}const D=new Map(objs.map(o=>[o,dots(o)])),set=[first];
- for(let i=0;i<set.length;i++){const m=set[i],A=boxOf(D.get(m));for(const o of objs){if(set.includes(o)||o.hide||o.lock)continue;if(m.grp&&o.grp===m.grp){set.push(o);continue}if(m.grp||o.grp||m.solo||o.solo)continue;if(m.link&&o.link){set.push(o);continue}if(o.t==='text'||m.t==='text')continue;const B=boxOf(D.get(o)),gap=(m.s+o.s)/2+6;
+ for(let i=0;i<set.length;i++){const m=set[i],A=boxOf(D.get(m));for(const o of objs){if(set.includes(o)||o.hide||o.lock)continue;if(m.grp&&o.grp===m.grp){set.push(o);continue}continue;if(m.link&&o.link){set.push(o);continue}if(o.t==='text'||m.t==='text')continue;const B=boxOf(D.get(o)),gap=(m.s+o.s)/2+6;
   const inside=(m.t==='circle'||m.t==='box')&&B[0]>=A[0]&&B[1]>=A[1]&&B[2]<=A[2]&&B[3]<=A[3];
   if(inside||D.get(o).some(q=>D.get(m).some(r=>Math.hypot(q[0]-r[0],q[1]-r[1])<=gap)))set.push(o)}}
  return{set,box:boxOf(set.flatMap(o=>D.get(o)))}}
@@ -455,7 +455,7 @@ document.addEventListener('click',e=>{if(!sound||!e.target.closest('button'))ret
 menus.View.push(['Click sound on/off',()=>{sound=!sound;try{localStorage.setItem('rr-sound',sound?'on':'off')}catch(x){}note('Click sound '+(sound?'ON':'OFF'))}]);
 // ---- Eraser cursor ----
 const ring=document.createElement('div');ring.id='ring';ring.hidden=true;ring.style.cssText='position:fixed;border:1.5px solid #111;box-shadow:0 0 0 1.5px #fff;border-radius:50%;pointer-events:none;z-index:5;transform:translate(-50%,-50%)';document.body.append(ring);
-let rt=0;const hideRing=ms=>{clearTimeout(rt);rt=setTimeout(()=>ring.hidden=true,ms)};
+let rt=0;const hideRing=ms=>{clearTimeout(rt);if(mode==='erase'||mode==='pencil')return;rt=setTimeout(()=>ring.hidden=true,ms)};
 const showRing=(x,y)=>{clearTimeout(rt);ring.style.width=ring.style.height=(mode==='erase'?2*er.size:Math.max(8,W.value*k))+'px';ring.style.left=x+'px';ring.style.top=y+'px';ring.hidden=false};
 for(const t of['pointerdown','pointermove'])stage.addEventListener(t,e=>{if(mode==='erase'||mode==='pencil')showRing(e.clientX,e.clientY-cur)},true);
 for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(!ring.hidden)hideRing(400)});
@@ -578,7 +578,7 @@ c.parentElement.addEventListener('pointerup',()=>{if(mode!=='pencil'||!drag?.o)r
 setInterval(()=>{if(sel){last=sel;if(sel.lid)active=sel.lid}},200);
 const add_=document.createElement('button');add_.textContent='+ New layer';add_.onclick=()=>{active=last=sel=null;draw();note('కొత్త layer: తర్వాత గీసేది విడిగా వస్తుంది')};lay.append(add_);
 // ---- Lock keeps width and height in proportion ----
-let locked=true;const lockBtn=()=>{const b=document.createElement('button');b.type='button';b.className='lk';b.style.padding='4px';const show_=()=>{b.textContent=locked?'🔒':'🔓';b.setAttribute('aria-label',locked?'Ratio locked':'Ratio unlocked')};show_();b.onclick=()=>{locked=!locked;document.querySelectorAll('.lk').forEach(x=>x.textContent=locked?'🔒':'🔓')};return b};
+let locked=true;const lockBtn=()=>{const b=document.createElement('button');b.type='button';b.className='lk';b.style.cssText='padding:6px 8px;border:1px solid #889;white-space:nowrap';const show_=()=>{b.textContent=locked?'🔒 Lock':'🔓 Unlock';b.setAttribute('aria-label',locked?'Ratio locked':'Ratio unlocked')};show_();b.onclick=()=>{locked=!locked;document.querySelectorAll('.lk').forEach(x=>x.textContent=locked?'🔒 Lock':'🔓 Unlock')};return b};
 el('sh_').after(lockBtn());
 new MutationObserver(()=>{for(const[a,b]of[['cw','ch'],['rw','rh']]){const W_=box.querySelector('#'+a),H_=box.querySelector('#'+b);if(!W_||box.querySelector('.lk'))continue;H_.after(lockBtn());let q_=W_.value/H_.value||1;
  const keep=()=>{if(!locked)q_=W_.value/H_.value||q_};W_.oninput=()=>{if(locked)H_.value=(W_.value/q_).toFixed(1);else keep()};H_.oninput=()=>{if(locked)W_.value=(H_.value*q_).toFixed(1);else keep()}}}).observe(box,{childList:true,subtree:true});
@@ -594,7 +594,20 @@ addEventListener('pointerdown',e=>{if(!dropper||e.target!==c)return;e.stopImmedi
 // ---- Move tool: a selected text shows its options; tap it again to edit ----
 let was=null,shownText=false;const stg_=c.parentElement;
 stg_.addEventListener('pointerdown',e=>{if(mode!=='move')return;if(editing){e.stopPropagation();e.preventDefault();finish();return}was=sel},true);
-stg_.addEventListener('pointerup',()=>{if(mode!=='move'||!drag)return;const tapped=!drag.moved&&!drag.h;setTimeout(()=>{const isText=sel?.t==='text';if(isText&&tapped&&was===sel)edit_(sel);else if(isText!==shownText){shownText=isText;dock(isText?'text':'move');sync()}shownText=isText})},true);
+stg_.addEventListener('pointerup',()=>{if(mode!=='move')return;const tapped=!!drag&&!drag.moved&&!drag.h;setTimeout(()=>{const isText=sel?.t==='text';if(isText&&tapped&&was===sel)edit_(sel);else{const want=isText?'text':sel&&['circle','box','line','shape'].includes(sel.t)?'shape':'move',have=!txt.hidden?'text':!dl.hidden?'shape':'move';if(want!==have){dock(want);sync()}}})},true);
+// ---- Measurements: selected object, the shape being drawn, or else the page ----
+fields=function(){if(!el('su')||document.activeElement===el('sw_')||document.activeElement===el('sh_'))return;const o=sel||(drag&&drag.o),set=sel?measure():o?[o.w,o.h]:[PW(),PH()];
+ const key=set.map(v=>(v/per()).toFixed(2)).join()+el('su').value;if(key===shown)return;shown=key;typed={};el('sw_').value=(set[0]/per()).toFixed(2);el('sh_').value=(set[1]/per()).toFixed(2)};
+box.addEventListener('change',e=>{if(e.target.id!=='pg')return;const t=e.target.value,U=box.querySelector('#un'),W_=box.querySelector('#cw'),H_=box.querySelector('#ch');let d={A4:[21,29.7],A3:[29.7,42],Default:[c.parentElement.clientWidth/72*2.54,c.parentElement.clientHeight/72*2.54]}[t];if(!d)return;
+ if(box.querySelector('#or').value==='Landscape'&&d[0]<d[1])d=[d[1],d[0]];const f=U.value==='cm'?1:2.54;W_.value=(d[0]/f).toFixed(1);H_.value=(d[1]/f).toFixed(1);W_.onfocus=H_.onfocus=null});
+// ---- A cursor is on the page as soon as a tool is chosen ----
+const tc_=document.createElement('div');tc_.style.cssText='position:fixed;pointer-events:none;z-index:5;transform:translate(-50%,-50%);color:#000;filter:drop-shadow(0 0 2px #fff)';document.body.append(tc_);
+const IBEAM='<svg width="18" height="30" viewBox="0 0 18 30" fill="none" stroke="#000" stroke-width="2"><path d="M4 3q5 0 5 3q0-3 5-3M9 6v18M4 27q5 0 5-3q0 3 5 3M6 16h6"/></svg>';
+let cpos=null,cmode='';const kind_=()=>mode==='erase'||mode==='pencil'?'ring':['circle','box','line','shape'].includes(mode)?'+':mode==='text'?'I':'';
+function cursor_(){const t=kind_(),r=c.getBoundingClientRect();if(mode!==cmode){cmode=mode;cpos=null}const[x,y]=cpos||[r.left+r.width/2,r.top+r.height/2];
+ if(t==='ring')showRing(x,cpos?y-cur:y);else ring.hidden=true;tc_.hidden=!(t==='+'||t==='I')||!!editing;if(!tc_.hidden){if(tc_.dataset.t!==t){tc_.dataset.t=t;tc_.innerHTML=t==='+'?'<span style="font:200 40px sans-serif">+</span>':IBEAM}tc_.style.left=x+'px';tc_.style.top=y+'px'}}
+for(const t of['pointerdown','pointermove'])c.parentElement.addEventListener(t,e=>{cpos=[e.clientX,e.clientY];cursor_()},true);
+setInterval(cursor_,200);
 addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs));localStorage.setItem('rr-page',JSON.stringify(page))}catch(e){}});
 let page=null,k=1,Z=1,zm=1;try{page=JSON.parse(localStorage.getItem('rr-page'))}catch(e){}
 const PW=()=>page?page.w:c.parentElement.clientWidth,PH=()=>page?page.h:c.parentElement.clientHeight;
