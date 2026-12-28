@@ -610,6 +610,50 @@ function cursor_(){const t=kind_(),r=c.getBoundingClientRect();if(mode!==cmode){
  if(t==='ring')showRing(x,cpos?y-cur:y);else ring.hidden=true;tc_.hidden=!(t==='+'||t==='I')||!!editing;if(!tc_.hidden){if(tc_.dataset.t!==t){tc_.dataset.t=t;tc_.innerHTML=t==='+'?'<span style="font:200 40px sans-serif">+</span>':IBEAM}tc_.style.left=x+'px';tc_.style.top=y+'px'}}
 for(const t of['pointerdown','pointermove'])c.parentElement.addEventListener(t,e=>{cpos=[e.clientX,e.clientY];cursor_()},true);
 setInterval(cursor_,200);
+// ---- Picker: a + cursor with a colour lens, live preview, OK / Cancel ----
+function pickColor(preview,done){const shot=document.createElement('canvas');shot.width=c.width;shot.height=c.height;const q_=shot.getContext('2d');q_.fillStyle='#fff';q_.fillRect(0,0,c.width,c.height);q_.drawImage(c,0,0);
+ const ov=document.createElement('div');ov.id='pick';ov.style.cssText='position:fixed;inset:0;z-index:20;touch-action:none';
+ ov.innerHTML='<div id="pc" style="position:fixed;width:70px;height:70px;margin:-35px;pointer-events:none"><div id="pl" style="position:absolute;inset:0;border-radius:50%;border:12px solid #fff;box-shadow:0 0 4px #000,inset 0 0 3px #000"></div><svg width="70" height="70" viewBox="0 0 70 70" style="position:absolute"><path d="M35 18v34M18 35h34" stroke="#fff" stroke-width="3"/><path d="M35 18v34M18 35h34" stroke="#000" stroke-width="1"/></svg></div><div style="position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px;background:#202532"><button id="pno" style="flex:1;padding:12px">Cancel</button><button id="pok" class="on" style="flex:1;padding:12px">OK</button></div>';document.body.append(ov);
+ const pc=ov.querySelector('#pc'),pl=ov.querySelector('#pl');let down=false;
+ const move=(x,y)=>{pc.style.left=x+'px';pc.style.top=y+'px';const r=c.getBoundingClientRect(),px=(x-r.left)*c.width/r.width,py=(y-r.top)*c.height/r.height;if(px<0||py<0||px>=c.width||py>=c.height)return;
+  const d=shot.getContext('2d').getImageData(px,py,1,1).data,h='#'+[0,1,2].map(i=>d[i].toString(16).padStart(2,'0')).join('');pl.style.borderColor=h;preview(h)};
+ const r0=c.getBoundingClientRect();pc.style.left=r0.left+r0.width/2+'px';pc.style.top=r0.top+r0.height/2+'px';
+ ov.onpointerdown=e=>{if(e.target!==ov)return;down=true;ov.setPointerCapture(e.pointerId);move(e.clientX,e.clientY-60)};ov.onpointermove=e=>{if(down)move(e.clientX,e.clientY-60)};ov.onpointerup=()=>down=false;
+ const end=ok=>{ov.remove();done(ok)};ov.querySelector('#pno').onclick=()=>end(false);ov.querySelector('#pok').onclick=()=>end(true)}
+document.addEventListener('click',e=>{if(!e.target.dataset?.drop)return;e.stopPropagation();const t=target,old=t.value,send=h=>{t.value=h;t.dispatchEvent(new Event('input',{bubbles:true}))};pk.hidden=true;
+ pickColor(send,ok=>{if(!ok)send(old);else{send(t.value);t.dispatchEvent(new Event('change',{bubbles:true}))}})},true);
+// ---- One Color window: Stroke / Fill, Solid / Gradient ----
+const cw_=document.createElement('div');cw_.hidden=true;cw_.style.cssText='position:fixed;left:30px;top:30%;width:290px;background:#202532;border:1px solid #667;border-radius:10px;z-index:8;box-shadow:0 4px 18px #000a;font-size:13px';document.body.append(cw_);
+let C_={k:'s'},colUndo=null;
+const first_=()=>sel?group()[0]:null;
+function readC(){const o=first_(),k_=C_.k,gr=o&&o[k_+'g'];C_={k:k_,t:gr?.t||'solid',c1:o?o[k_+'c']:(k_==='s'?sc.value:fc.value),c2:gr?.c2||'#1565d8',ang:gr?.ang||0,op:Math.round((o?.op??1)*100)}}
+function putC(){const{k:k_,t,c1,c2,ang,op}=C_;(k_==='s'?sc:fc).value=c1;if(!sel)return;if(!colUndo){colUndo=JSON.stringify(objs);save()}G=null;const set=group(),id=Date.now();set.forEach(o=>{o.gid=id;o[k_+'c']=c1;o[k_+'g']={t,c2,ang};o.op=op/100;if(k_==='f')o.fill=true});draw()}
+const shut_=keep=>{if(!keep&&colUndo){objs=JSON.parse(colUndo);past.pop();sel=null}colUndo=null;cw_.hidden=true;draw()};
+function showC(){const b=(key,v,label,on)=>'<button data-'+key+'="'+v+'" class="'+(on?'on':'')+'" style="flex:1">'+label+'</button>',row=x=>'<div style="display:flex;gap:4px;margin-top:6px">'+x+'</div>';
+ const well=n=>'<div style="flex:1;display:flex;gap:4px;align-items:center">'+(C_.t==='solid'?'':n)+'<input type="color" data-c="'+n+'" value="'+C_['c'+n]+'" style="flex:1;height:34px"><button data-p="'+n+'" aria-label="Picker '+n+'">💧</button></div>';
+ cw_.innerHTML='<div data-h="1" style="padding:8px 10px;background:#343d50;border-radius:10px 10px 0 0;touch-action:none;cursor:move"><b>✥ Color</b></div><div style="padding:4px 10px 10px">'+row(b('k','s','Stroke',C_.k==='s')+b('k','f','Fill',C_.k==='f'))+row(b('t','solid','Solid',C_.t==='solid')+b('t','linear','Linear gradient',C_.t==='linear')+b('t','radial','Radial',C_.t==='radial'))+
+ row(well(1)+(C_.t==='solid'?'':well(2)))+'<div style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:6px">'+'#000000 #ffffff #757575 #d32f2f #e91e63 #9c27b0 #673ab7 #3f51b5 #1565d8 #03a9f4 #00bcd4 #009688 #2e7d32 #8bc34a #cddc39 #ffeb3b #f4ad19 #ff5722 #795548 #d4af37'.split(' ').map(v=>'<button data-s="'+v+'" aria-label="'+v+'" style="height:24px;padding:0;border:1px solid #889;background:'+v+'"></button>').join('')+'</div>'+
+ (C_.t==='linear'?'<label style="display:block;margin-top:6px">Angle<input type="range" data-r="ang" min="0" max="360" value="'+C_.ang+'" style="width:100%"></label>':'')+'<label style="display:block;margin-top:6px">Opacity<input type="range" data-r="op" min="0" max="100" value="'+C_.op+'" style="width:100%"></label>'+row(b('a','no','Cancel')+b('a','ok','OK',true))+'</div>'}
+let well_=1,drg=null;
+function openColor(){finish();colUndo=null;readC();showC();cw_.hidden=false}
+cw_.addEventListener('click',e=>{const t=e.target,d=t.dataset;if(t.type==='color')well_=+d.c;if(d.k){C_.k=d.k;readC();showC()}else if(d.t){C_.t=d.t;putC();showC()}else if(d.s){C_['c'+(C_.t==='solid'?1:well_)]=d.s;putC();showC()}else if(d.a)shut_(d.a==='ok');
+ else if(d.p){const key='c'+d.p,old=C_[key];well_=+d.p;cw_.hidden=true;pickColor(h=>{C_[key]=h;putC()},ok=>{if(!ok){C_[key]=old;putC()}showC();cw_.hidden=false})}});
+cw_.addEventListener('input',e=>{const d=e.target.dataset;if(d.c){C_['c'+d.c]=e.target.value;putC()}if(d.r){C_[d.r]=+e.target.value;putC()}});cw_.addEventListener('change',e=>{if(e.target.dataset.c)showC()});
+cw_.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-h]');if(h){drg=[e.clientX-cw_.offsetLeft,e.clientY-cw_.offsetTop];cw_.setPointerCapture(e.pointerId)}});
+cw_.addEventListener('pointermove',e=>{if(!drg)return;cw_.style.left=Math.max(0,Math.min(innerWidth-cw_.offsetWidth,e.clientX-drg[0]))+'px';cw_.style.top=Math.max(0,Math.min(innerHeight-60,e.clientY-drg[1]))+'px'});cw_.addEventListener('pointerup',()=>drg=null);
+c.parentElement.addEventListener('pointerdown',e=>{if(!cw_.hidden){e.stopPropagation();e.preventDefault();shut_(true)}else if(mode==='none')e.stopPropagation()},true);
+// Bottom line: Color and Picker instead of the Stroke / Fill boxes.
+const line_=el('gb').parentElement;for(const n_ of[...line_.childNodes])if(n_.nodeType===3&&/Stroke|Fill/.test(n_.textContent))n_.remove();sc.hidden=fc.hidden=el('gb').hidden=true;
+const cbtn=document.createElement('button'),pbtn=document.createElement('button');cbtn.textContent='🎨 Color';pbtn.textContent='💧 Picker';cbtn.onclick=openColor;
+pbtn.onclick=()=>{if(!sel)return note('ముందు object select చేయండి');colUndo=null;C_.k='s';readC();const old=C_.c1;pickColor(h=>{C_.c1=h;C_.t='solid';putC()},ok=>{if(!ok){shut_(false)}else openColor()})};line_.append(cbtn,pbtn);
+btnOf('Colour').onclick=()=>{drop.hidden=true;openColor()};tb.addEventListener('pointerdown',()=>{if(!cw_.hidden)shut_(true)},true);
+// ---- Refresh keeps the drawing; closing the app gives a fresh start ----
+const rf=document.createElement('button');rf.textContent='⟳';rf.setAttribute('aria-label','Refresh');rf.onclick=()=>location.reload();rf.className='ur';document.querySelector('#m [aria-label="Undo"]').before(rf);
+const keepNow=()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs));localStorage.setItem('rr-page',JSON.stringify(page))}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)keepNow()});
+setTimeout(()=>{if(sessionStorage.getItem('rr-live'))return;sessionStorage.setItem('rr-live','1');try{if(objs.length){localStorage.setItem('rr-last',JSON.stringify({objs,page,doc}))}}catch(e){}
+ objs=[];page=null;sel=null;setDoc('RGB','white');mode='none';light(null);dock('none');keepNow()},0);
+menus.File.push(['చివరి drawing తెరువు',()=>{const d=JSON.parse(localStorage.getItem('rr-last')||'null');if(!d)return note('పాత drawing లేదు');save();objs=d.objs;page=d.page;sel=null;setDoc(d.doc.mode,d.doc.bg);size()}]);
 addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs));localStorage.setItem('rr-page',JSON.stringify(page))}catch(e){}});
 let page=null,k=1,Z=1,zm=1;try{page=JSON.parse(localStorage.getItem('rr-page'))}catch(e){}
 const PW=()=>page?page.w:c.parentElement.clientWidth,PH=()=>page?page.h:c.parentElement.clientHeight;
