@@ -719,6 +719,39 @@ st__.addEventListener('pointerdown',e=>{if(!maskObj||win.hidden||!maskObj.mask)r
 st__.addEventListener('pointermove',e=>{if(!md_)return;e.stopImmediatePropagation();const p=at(e),o=maskObj,C=Math.cos(o.a),S=Math.sin(o.a),x=p[0]-md_.p[0],y=p[1]-md_.p[1];o.mask.dx=md_.dx+(x*C+y*S)/o.w;o.mask.dy=md_.dy+(y*C-x*S)/o.h;draw()},true);
 addEventListener('pointerup',()=>md_=null);
 menus.Effects.push(['Mask',mask]);
+// ---- Background Eraser: MODNet runs on the phone, inside a worker ----
+const AI=`import{env,AutoModel,AutoProcessor,RawImage}from'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/transformers.min.js';
+env.allowLocalModels=false;let ready;
+onmessage=async e=>{try{ready=ready||Promise.all([AutoModel.from_pretrained('Xenova/modnet',{dtype:'fp32',progress_callback:p=>p.status==='progress'&&postMessage({progress:Math.round(p.progress)})}),AutoProcessor.from_pretrained('Xenova/modnet')]);
+ const[model,proc]=await ready;postMessage({progress:100});const{data,width,height}=e.data,image=new RawImage(data,width,height,4).rgb();const{pixel_values}=await proc(image);const{output}=await model({input:pixel_values});
+ const m=await RawImage.fromTensor(output[0].mul(255).to('uint8')).resize(width,height);postMessage({mask:m.data,width,height})}catch(x){ready=null;postMessage({error:String(x&&x.message||x)})}}`;
+let ai=null,be=null;
+const bz=document.createElement('div');bz.id='bg';bz.hidden=true;bz.style.cssText='position:fixed;inset:0;background:#202532;z-index:8;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)';
+bz.innerHTML='<div style="display:flex;gap:6px;padding:8px;align-items:center"><b style="flex:1">Background Eraser</b><button id="bopen">Choose photo</button><button id="bx" aria-label="Close eraser">✕</button></div><div id="bstage" style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden"><canvas id="bc" hidden style="width:auto;height:auto;max-width:100%;max-height:100%;touch-action:none;background:repeating-conic-gradient(#d5d5d5 0 25%,#fff 0 50%) 0 0/16px 16px"></canvas><p id="bhint">Choose a photo to start</p></div><div style="padding:8px;display:flex;flex-direction:column;gap:6px"><div id="bmsg" role="status" style="min-height:16px;font-size:12px"></div><button id="bai" class="on">AI Remove Background</button><div style="display:flex;gap:6px"><button id="ber" class="on" style="flex:1">Erase Brush</button><button id="bre" style="flex:1">Restore Brush</button><button id="bun" aria-label="Undo brush">↶</button></div><label style="display:flex;gap:6px;align-items:center">Size <input id="bsz" type="range" min="4" max="60" value="18" style="flex:1"></label><div style="display:flex;gap:6px"><button id="bpng" style="flex:1">Save PNG</button><button id="badd" style="flex:1">Add to Canvas</button></div></div>';
+document.body.append(bz);bz.style.display='none';
+const $b=id=>bz.querySelector('#'+id),bc=$b('bc'),bx_=bc.getContext('2d'),say=t=>$b('bmsg').textContent=t;
+const cnv=(w,h)=>{const x=document.createElement('canvas');x.width=w;x.height=h;return x};
+function show_be(){bx_.clearRect(0,0,bc.width,bc.height);bx_.globalCompositeOperation='source-over';bx_.drawImage(be.orig,0,0);bx_.globalCompositeOperation='destination-in';bx_.drawImage(be.mask,0,0);bx_.globalCompositeOperation='source-over'}
+function load_be(img,w,h){const f=Math.min(1,1200/Math.max(w,h)),orig=cnv(Math.round(w*f),Math.round(h*f));orig.getContext('2d').drawImage(img,0,0,orig.width,orig.height);const mask=cnv(orig.width,orig.height),q=mask.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,mask.width,mask.height);
+ be={orig,mask,undo:[],tool:be?.tool||'erase'};bc.width=orig.width;bc.height=orig.height;bc.hidden=false;$b('bhint').hidden=true;say('');show_be()}
+const snap=()=>{be.undo.push(be.mask.getContext('2d').getImageData(0,0,be.mask.width,be.mask.height));if(be.undo.length>8)be.undo.shift()};
+function removeBg(){if(!be)return say('Choose a photo first');const d=be.orig.getContext('2d').getImageData(0,0,be.orig.width,be.orig.height),job=be;
+ if(!ai){ai=new Worker(URL.createObjectURL(new Blob([AI],{type:'text/javascript'})),{type:'module'});ai.onerror=()=>{ai=null;$b('bai').disabled=false;say('The AI could not load. Check your internet and try again.')}}
+ ai.onmessage=e=>{const r=e.data;if(r.progress!==undefined)return say(r.progress<100?'Downloading AI model… '+r.progress+'%':'Removing background…');$b('bai').disabled=false;
+  if(r.error)return say('Could not remove: '+r.error);if(be!==job)return;snap();const q=be.mask.getContext('2d'),m=q.createImageData(r.width,r.height);for(let i=0;i<r.mask.length;i++){m.data.set([255,255,255,r.mask[i]],i*4)}q.putImageData(m,0,0);show_be();say('Done. Fix edges with the brushes.')};
+ $b('bai').disabled=true;say('Loading AI… the first time needs internet');ai.postMessage({data:d.data,width:d.width,height:d.height})}
+let bp=null;const bpos=e=>{const r=bc.getBoundingClientRect(),f=bc.width/r.width;return[(e.clientX-r.left)*f,(e.clientY-r.top)*f,f]};
+function rubBg(a,b){const q=be.mask.getContext('2d');q.save();q.globalCompositeOperation=be.tool==='erase'?'destination-out':'source-over';q.strokeStyle='#fff';q.lineCap=q.lineJoin='round';q.lineWidth=2*$b('bsz').value*b[2];q.beginPath();q.moveTo(a[0],a[1]);q.lineTo(b[0]+.01,b[1]);q.stroke();q.restore();show_be()}
+bc.onpointerdown=e=>{if(!be)return;bc.setPointerCapture(e.pointerId);snap();bp=bpos(e);rubBg(bp,bp)};bc.onpointermove=e=>{if(!bp)return;const p=bpos(e);rubBg(bp,p);bp=p};bc.onpointerup=bc.onpointercancel=()=>bp=null;
+const tool_=t=>{if(be)be.tool=t;$b('ber').className=t==='erase'?'on':'';$b('bre').className=t==='restore'?'on':''};$b('ber').onclick=()=>tool_('erase');$b('bre').onclick=()=>tool_('restore');
+$b('bun').onclick=()=>{const u=be?.undo.pop();if(u){be.mask.getContext('2d').putImageData(u,0,0);show_be()}};
+$b('bopen').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{try{const m=await createImageBitmap(i.files[0]);load_be(m,m.width,m.height);tool_('erase')}catch(x){say('This file could not be opened')}};i.click()};
+$b('bai').onclick=removeBg;const shutBg=()=>{bz.hidden=true;bz.style.display='none'};$b('bx').onclick=shutBg;
+$b('bpng').onclick=()=>{if(!be)return say('Choose a photo first');bc.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rr-cutout.png';a.click();say('Saved as rr-cutout.png')},'image/png')};
+$b('badd').onclick=()=>{if(!be)return say('Choose a photo first');const src=bc.toDataURL('image/png'),m=Math.min(PW()*.9/bc.width,PH()*.9/bc.height,1);save();sel={...inLayer(),t:'image',src,x:PW()/2,y:PH()/2,w:bc.width*m,h:bc.height*m,a:0,s:0,p:[],op:1};objs.push(sel);G=null;shutBg();mode='move';light(btnOf('Move'));dock('move')};
+// The toolbar's image button now opens the eraser; a selected photo is loaded straight in.
+const bbtn=btnOf('Image');bbtn.setAttribute('aria-label','Background Eraser');bbtn.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26"><rect x="3" y="3" width="18" height="18" rx="2" fill="#fff"/><path fill="#8a93a6" d="M3 9h6V3h6v6h6v6h-6v6H9v-6H3z"/><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+bbtn.onclick=()=>{drop.hidden=true;finish();bz.hidden=false;bz.style.display='flex';const o=sel?.t==='image'&&pics[sel.src];if(o&&o.width&&be?.from!==sel.src){const from=sel.src;load_be(o,o.width,o.height);be.from=from;tool_('erase')}};
 addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs));localStorage.setItem('rr-page',JSON.stringify(page))}catch(e){}});
 let page=null,k=1,Z=1,zm=1;try{page=JSON.parse(localStorage.getItem('rr-page'))}catch(e){}
 const PW=()=>page?page.w:c.parentElement.clientWidth,PH=()=>page?page.h:c.parentElement.clientHeight;
