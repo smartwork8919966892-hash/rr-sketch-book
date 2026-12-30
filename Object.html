@@ -741,43 +741,68 @@ let bgTool='manual',bgc='',bgZoom={z:1,x:0,y:0},val={manual:15,repair:15,auto:18
 function show_be(){bx_.clearRect(0,0,bc.width,bc.height);bx_.globalCompositeOperation='source-over';bx_.drawImage(be.orig,0,0);bx_.globalCompositeOperation='destination-in';bx_.drawImage(be.mask,0,0);bx_.globalCompositeOperation='source-over'}
 const look=()=>{bc.style.background=$b('bsw').style.background=bgc||CHECK;bc.style.transform='translate('+bgZoom.x+'px,'+bgZoom.y+'px) scale('+bgZoom.z+')'};
 function load_be(img,w,h){const f=Math.min(1,1200/Math.max(w,h)),orig=cnv(Math.round(w*f),Math.round(h*f));orig.getContext('2d').drawImage(img,0,0,orig.width,orig.height);const mask=cnv(orig.width,orig.height),q=mask.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,mask.width,mask.height);
- be={orig,mask,undo:[],redo:[]};bc.width=orig.width;bc.height=orig.height;bc.hidden=false;$b('bhint').hidden=true;bgZoom={z:1,x:0,y:0};say('');look();show_be()}
+ be={orig,mask,undo:[],redo:[]};curXY=null;bc.width=orig.width;bc.height=orig.height;bc.hidden=false;$b('bhint').hidden=true;bgZoom={z:1,x:0,y:0};say('');look();show_be()}
 const grab_=()=>be.mask.getContext('2d').getImageData(0,0,be.mask.width,be.mask.height);
-const snap=()=>{be.undo.push(grab_());if(be.undo.length>10)be.undo.shift();be.redo=[]};
-const swap=(from,to)=>{const u=be&&from.pop();if(!u)return;to.push(grab_());be.mask.getContext('2d').putImageData(u,0,0);show_be()};
+const alpha_=()=>{const d=grab_().data,a=new Uint8Array(d.length/4);for(let i=0;i<a.length;i++)a[i]=d[i*4+3];return a};
+const snap=()=>{be.pending=alpha_()};
+function commit(){const old=be?.pending;if(!old)return;be.pending=null;const now=alpha_(),W_=be.mask.width;let x1=1e9,y1=1e9,x2=-1,y2=-1;
+ for(let i=0;i<old.length;i++)if(old[i]!==now[i]){const x=i%W_,y=i/W_|0;if(x<x1)x1=x;if(x>x2)x2=x;if(y<y1)y1=y;if(y>y2)y2=y}if(x2<0)return;
+ const w=x2-x1+1,h=y2-y1+1,a=new Uint8Array(w*h);for(let y=0;y<h;y++)a.set(old.subarray((y1+y)*W_+x1,(y1+y)*W_+x1+w),y*w);be.undo.push({x:x1,y:y1,w,h,a});be.redo=[];
+ let n=be.undo.reduce((t,u)=>t+u.a.length,0);while(be.undo.length>200||n>150e6)n-=be.undo.shift().a.length}
+const swap=(from,to)=>{const u=be&&from.pop();if(!u)return;const q=be.mask.getContext('2d'),m=q.getImageData(u.x,u.y,u.w,u.h),cur=new Uint8Array(u.a.length);
+ for(let i=0;i<u.a.length;i++){cur[i]=m.data[i*4+3];m.data.set([255,255,255,u.a[i]],i*4)}q.putImageData(m,u.x,u.y);to.push({...u,a:cur});show_be()};
 // Colour removal: flood from seed pixels while the colour stays near the background colours.
 const pixels=()=>be.orig.getContext('2d').getImageData(0,0,be.orig.width,be.orig.height).data;
 const far=(d,i,p)=>Math.hypot(d[i]-p[0],d[i+1]-p[1],d[i+2]-p[2]);
 function borderList(w,h){const o=[];for(let x=0;x<w;x++)o.push(x,(h-1)*w+x);for(let y=1;y<h-1;y++)o.push(y*w,y*w+w-1);return o}
 function palette(d,w,h){const bins=new Map(),B=borderList(w,h);for(const n of B){const i=n*4,key=(d[i]>>4)<<8|(d[i+1]>>4)<<4|d[i+2]>>4,v=bins.get(key)||[0,0,0,0];v[0]+=d[i];v[1]+=d[i+1];v[2]+=d[i+2];v[3]++;bins.set(key,v)}
  const P=[...bins.values()].sort((a,b)=>b[3]-a[3]).filter((v,i)=>i<1||v[3]>B.length*.06).slice(0,4).map(v=>[v[0]/v[3],v[1]/v[3],v[2]/v[3]]);return{P,share:B.filter(n=>P.some(p=>far(d,n*4,p)<45)).length/B.length}}
-function flood(seeds,P){const{width:w,height:h}=be.orig,d=pixels(),tol=val[bgTool]*2.4||43,dist=i=>Math.min(...P.map(p=>far(d,i,p))),seen=new Uint8Array(w*h),st=[],edge=[];
+function flood(seeds,P){const{width:w,height:h}=be.orig,d=pixels(),tol=val.auto*2.4,dist=i=>Math.min(...P.map(p=>far(d,i,p))),seen=new Uint8Array(w*h),st=[],edge=[];
  for(const n of seeds)if(!seen[n]&&dist(n*4)<=tol){seen[n]=1;st.push(n)}
  snap();const m=grab_();while(st.length){const n=st.pop(),x=n%w;m.data[n*4+3]=0;
   for(const k of[x>0?n-1:-1,x<w-1?n+1:-1,n-w,n+w]){if(k<0||k>=w*h||seen[k])continue;const v=dist(k*4);if(v<=tol){seen[k]=1;st.push(k)}else edge.push([k,v])}}
  for(const[k,v]of edge)if(!seen[k])m.data[k*4+3]=Math.min(m.data[k*4+3],Math.max(0,Math.min(255,(v-tol)/(tol*.7)*255)));
- be.mask.getContext('2d').putImageData(m,0,0);show_be()}
+ be.mask.getContext('2d').putImageData(m,0,0);commit();show_be()}
 function autoColor(){const{width:w,height:h}=be.orig;flood(borderList(w,h),palette(pixels(),w,h).P);say('Done. Change Tolerance and tap Auto Color again if needed.')}
 function removeBg(){if(!be)return say('Open a photo first');const{width:w,height:h}=be.orig;
  // a plain backdrop is cut far more cleanly by colour than by the portrait model
  if(palette(pixels(),w,h).share>.85){flood(borderList(w,h),palette(pixels(),w,h).P);return say('Plain background removed.')}
  const job=be,d=be.orig.getContext('2d').getImageData(0,0,w,h);if(!ai){ai=new Worker(URL.createObjectURL(new Blob([AI],{type:'text/javascript'})),{type:'module'});ai.onerror=()=>{ai=null;say('The AI could not load. Check your internet and try again.')}}
  ai.onmessage=e=>{const r=e.data;if(r.progress!==undefined)return say(r.progress<100?'Downloading AI model… '+r.progress+'%':'Removing background…');if(r.error)return say('Could not remove: '+r.error);if(be!==job)return;snap();const m=grab_();
-  for(let i=0;i<r.mask.length;i++){const a=Math.max(0,Math.min(255,(r.mask[i]-40)*255/175));m.data[i*4+3]=a}be.mask.getContext('2d').putImageData(m,0,0);show_be();say('Done. Fix edges with Manual or Repair.')};
+  for(let i=0;i<r.mask.length;i++){const a=Math.max(0,Math.min(255,(r.mask[i]-40)*255/175));m.data[i*4+3]=a}be.mask.getContext('2d').putImageData(m,0,0);commit();show_be();say('Done. Fix edges with Manual or Repair.')};
  say('Loading AI… the first time needs internet');ai.postMessage({data:d.data,width:w,height:h})}
-function pick_(k){const q=$b('bsz'),names={manual:'Manual Size',repair:'Repair Size',auto:'Tolerance',magic:'Tolerance',zoom:'Zoom %'};
+function pick_(k){const q=$b('bsz'),names={manual:'Manual Size',repair:'Repair Size',auto:'Tolerance',magic:'Magic Size',zoom:'Zoom %'};
  bz.querySelectorAll('[data-m]').forEach(b=>{const on=b.dataset.m===k;b.style.background=on?'#7cb2ff':'none';b.style.color=on?'#111':'#eee'});
  if(k==='ai')return removeBg();bgTool=k;q.min=k==='zoom'?100:2;q.max=k==='zoom'?600:80;q.value=val[k];$b('bval').textContent=val[k];$b('blab').textContent=names[k];
- if(k==='auto'){if(!be)return say('Open a photo first');autoColor()}if(k==='magic')say('Tap the colour you want to remove');if(k==='zoom')say('Drag to move, pinch or slide to zoom')}
+ if(k==='auto'){if(!be)return say('Open a photo first');autoColor()}if(k==='magic')say('Keep + on the background and drag along the edge');$b('btolr').style.display=k==='magic'?'flex':'none';if(k==='zoom')say('Drag to move, pinch or slide to zoom')}
 bz.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>pick_(b.dataset.m));
 $b('bsz').oninput=()=>{val[bgTool]=+$b('bsz').value;$b('bval').textContent=val[bgTool];if(bgTool==='zoom'){bgZoom.z=val.zoom/100;if(bgZoom.z===1)bgZoom.x=bgZoom.y=0;look()}};
-let bp=null;const pts=new Map();const bpos=e=>{const r=bc.getBoundingClientRect(),f=bc.width/r.width;return[(e.clientX-r.left)*f,(e.clientY-r.top)*f,f]};
+$b('bbg').parentElement.insertAdjacentHTML('beforebegin','<div style="display:flex;gap:10px;padding:2px 8px;align-items:center"><label style="flex:1;display:flex;gap:5px;align-items:center">Distance <input id="bdist" type="range" min="0" max="150" value="60" style="flex:1;min-width:0"></label><label id="btolr" style="flex:1;display:none;gap:5px;align-items:center">Tolerance <input id="btol" type="range" min="4" max="60" value="18" style="flex:1;min-width:0"></label></div>');
+const cur_=document.createElement('div');cur_.id='bcur';cur_.style.cssText='position:fixed;pointer-events:none;z-index:9;transform:translate(-50%,-50%);display:none';
+cur_.innerHTML='<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #000;box-shadow:0 0 0 1px #fff;border-radius:50%"></div><svg width="34" height="34" viewBox="0 0 34 34" style="display:block"><path d="M17 3v28M3 17h28" stroke="#fff" stroke-width="2.4"/><path d="M17 3v28M3 17h28" stroke="#000" stroke-width="1"/></svg>';bz.append(cur_);
+let bp=null,curXY=null,gest=false,mg=null;const pts=new Map();
+const bpos=(x,y)=>{const r=bc.getBoundingClientRect(),f=bc.width/r.width;return[(x-r.left)*f,(y-r.top)*f,f]};
+const sized=()=>['manual','repair','magic'].includes(bgTool);
+function drawCur(){if(!be||bgTool==='ai'){cur_.style.display='none';return}const r=stage_.getBoundingClientRect(),[x,y]=curXY||[r.left+r.width/2,r.top+r.height/2];cur_.style.display='block';cur_.style.left=x+'px';cur_.style.top=y+'px';
+ const o=cur_.firstChild,d=sized()?2*val[bgTool]:0;o.style.width=o.style.height=d+'px';o.style.display=d?'block':'none'}
 function rubBg(a,b){const q=be.mask.getContext('2d');q.save();q.globalCompositeOperation=bgTool==='manual'?'destination-out':'source-over';q.strokeStyle='#fff';q.lineCap=q.lineJoin='round';q.lineWidth=2*val[bgTool]*b[2];q.beginPath();q.moveTo(a[0],a[1]);q.lineTo(b[0]+.01,b[1]);q.stroke();q.restore();show_be()}
-stage_.onpointerdown=e=>{if(!be)return;stage_.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(bgTool==='zoom')return;const p=bpos(e);if(p[0]<0||p[1]<0||p[0]>=bc.width||p[1]>=bc.height)return;
- if(bgTool==='magic'){const n=Math.floor(p[1])*bc.width+Math.floor(p[0]),d=pixels();return flood([n],[[d[n*4],d[n*4+1],d[n*4+2]]])}if(bgTool==='manual'||bgTool==='repair'){snap();bp=p;rubBg(p,p)}};
-stage_.onpointermove=e=>{const old=pts.get(e.pointerId);if(!old)return;if(bgTool==='zoom'){if(pts.size===1){bgZoom.x+=e.clientX-old[0];bgZoom.y+=e.clientY-old[1]}else{const other=[...pts].find(([id])=>id!==e.pointerId)[1],was=Math.hypot(old[0]-other[0],old[1]-other[1])||1;bgZoom.z=Math.max(1,Math.min(6,bgZoom.z*Math.hypot(e.clientX-other[0],e.clientY-other[1])/was));val.zoom=Math.round(bgZoom.z*100);$b('bsz').value=val.zoom;$b('bval').textContent=val.zoom}pts.set(e.pointerId,[e.clientX,e.clientY]);return look()}
- if(bp){const p=bpos(e);rubBg(bp,p);bp=p}};
-stage_.onpointerup=stage_.onpointercancel=e=>{pts.delete(e.pointerId);bp=null};
+// Magic brush: under each dab only the colour at the + is removed, connected to it.
+function dab(cx,cy,r){const W_=be.mask.width,H_=be.mask.height;cx|=0;cy|=0;if(cx<0||cy<0||cx>=W_||cy>=H_)return;const d=be.px,i0=(cy*W_+cx)*4,p=[d[i0],d[i0+1],d[i0+2]],tol=+$b('btol').value*2.4,m=mg.data,seen=new Set([cy*W_+cx]),st=[cy*W_+cx];
+ while(st.length){const n=st.pop(),x=n%W_,y=n/W_|0;m[n*4+3]=0;for(const[X,Y]of[[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){if(X<0||Y<0||X>=W_||Y>=H_||(X-cx)**2+(Y-cy)**2>r*r)continue;const k=Y*W_+X;if(seen.has(k))continue;seen.add(k);const v=far(d,k*4,p);
+   if(v<=tol)st.push(k);else m[k*4+3]=Math.min(m[k*4+3],Math.max(0,Math.min(255,(v-tol)/(tol*.6)*255)))}}}
+function magic(a,b){const r=val.magic*b[2],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/Math.max(2,r*.35)));for(let i=1;i<=n;i++)dab(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,r);
+ const x=Math.max(0,Math.min(a[0],b[0])-r-2|0),y=Math.max(0,Math.min(a[1],b[1])-r-2|0);be.mask.getContext('2d').putImageData(mg,0,0,x,y,Math.abs(a[0]-b[0])+2*r+5,Math.abs(a[1]-b[1])+2*r+5);show_be()}
+const aim=e=>[e.clientX,e.clientY-(bgTool==='zoom'?0:+$b('bdist').value)];
+stage_.onpointerdown=e=>{if(!be)return;stage_.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size>1){gest=true;if(bp){bp=null;commit();swap(be.undo,be.redo);be.redo=[]}return}if(bgTool==='zoom'){curXY=aim(e);return drawCur()}curXY=aim(e);drawCur();
+ if(!sized())return;snap();bp=bpos(...curXY);if(bgTool==='magic'){be.px=be.px||pixels();mg=grab_();magic(bp,bp)}else rubBg(bp,bp)};
+stage_.onpointermove=e=>{const old=pts.get(e.pointerId);if(!old){if(e.pointerType==='mouse'){curXY=aim(e);drawCur()}return}
+ if(pts.size>1){const other=[...pts].find(([id])=>id!==e.pointerId)[1],was=Math.hypot(old[0]-other[0],old[1]-other[1])||1,is=Math.hypot(e.clientX-other[0],e.clientY-other[1]);
+  bgZoom.x+=(e.clientX-old[0])/2;bgZoom.y+=(e.clientY-old[1])/2;bgZoom.z=Math.max(1,Math.min(8,bgZoom.z*is/was));val.zoom=Math.round(bgZoom.z*100);if(bgTool==='zoom'){$b('bsz').value=val.zoom;$b('bval').textContent=val.zoom}pts.set(e.pointerId,[e.clientX,e.clientY]);return look()}
+ pts.set(e.pointerId,[e.clientX,e.clientY]);if(gest)return;curXY=aim(e);drawCur();if(bgTool==='zoom'){bgZoom.x+=e.clientX-old[0];bgZoom.y+=e.clientY-old[1];return look()}
+ if(bp){const p=bpos(...curXY);(bgTool==='magic'?magic:rubBg)(bp,p);bp=p}};
+stage_.onpointerup=stage_.onpointercancel=e=>{pts.delete(e.pointerId);if(bp){bp=null;commit()}if(!pts.size)gest=false};
+setInterval(()=>{if(bz.hidden)cur_.style.display='none';else drawCur()},200);
 $b('bun').onclick=()=>swap(be?.undo||[],be?.redo);$b('bre_').onclick=()=>swap(be?.redo||[],be?.undo);
 const cols=$b('bcols');for(const v of['','#ffffff','#000000','#d32f2f','#1565d8','#2e7d32','#ffeb3b']){const b=document.createElement('button');b.setAttribute('aria-label','Background '+(v||'transparent'));b.style.cssText='width:30px;height:30px;padding:0;border:1px solid #999;background:'+(v||CHECK);b.onclick=()=>{bgc=v;look();cols.style.display='none';cols.hidden=true};cols.append(b)}
 $b('bbg').onclick=()=>{cols.hidden=!cols.hidden;cols.style.display=cols.hidden?'none':'flex'};
