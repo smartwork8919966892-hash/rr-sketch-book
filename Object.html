@@ -787,7 +787,7 @@ function drawCur(){if(!be||bgTool==='ai'){cur_.style.display='none';return}const
  const o=cur_.firstChild,d=sized()?2*val[bgTool]:0;o.style.width=o.style.height=d+'px';o.style.display=d?'block':'none';o.style.border='1px solid #000';
  if(bgTool==='auto'){const h=under(x,y);o.style.display=h?'block':'none';o.style.width=o.style.height='46px';if(h)o.style.border='9px solid rgb('+h.c+')'}}
 function under(x,y){const p=bpos(x,y),X=p[0]|0,Y=p[1]|0;if(X<0||Y<0||X>=be.orig.width||Y>=be.orig.height)return null;be.px=be.px||pixels();const n=Y*be.orig.width+X;return{n,c:[be.px[n*4],be.px[n*4+1],be.px[n*4+2]]}}
-let ap=false;
+let ap=false,began=0;
 function rubBg(a,b){const q=be.mask.getContext('2d');q.save();q.globalCompositeOperation=bgTool==='manual'?'destination-out':'source-over';q.strokeStyle='#fff';q.lineCap=q.lineJoin='round';q.lineWidth=2*val[bgTool]*b[2];q.beginPath();q.moveTo(a[0],a[1]);q.lineTo(b[0]+.01,b[1]);q.stroke();q.restore();show_be()}
 // Magic brush: under each dab only the colour at the + is removed, connected to it.
 function dab(cx,cy,r){const W_=be.mask.width,H_=be.mask.height;cx|=0;cy|=0;if(cx<0||cy<0||cx>=W_||cy>=H_)return;const d=be.px,i0=(cy*W_+cx)*4,p=[d[i0],d[i0+1],d[i0+2]],tol=+$b('btol').value*2.4,m=mg.data,seen=new Set([cy*W_+cx]),st=[cy*W_+cx];
@@ -797,8 +797,8 @@ function magic(a,b){const r=val.magic*b[2],n=Math.max(1,Math.ceil(Math.hypot(b[0
  const x=Math.max(0,Math.min(a[0],b[0])-r-2|0),y=Math.max(0,Math.min(a[1],b[1])-r-2|0);be.mask.getContext('2d').putImageData(mg,0,0,x,y,Math.abs(a[0]-b[0])+2*r+5,Math.abs(a[1]-b[1])+2*r+5);show_be()}
 const aim=e=>[e.clientX,e.clientY-(bgTool==='zoom'?0:+$b('bdist').value)];
 stage_.onpointerdown=e=>{if(!be)return;stage_.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
- if(pts.size>1){gest=true;ap=false;if(bp){bp=null;commit();swap(be.undo,be.redo);be.redo=[]}return}if(bgTool==='zoom'){curXY=aim(e);return drawCur()}curXY=aim(e);drawCur();
- if(bgTool==='auto'){ap=true;return}if(!sized())return;snap();bp=bpos(...curXY);if(bgTool==='magic'){be.px=be.px||pixels();mg=grab_();magic(bp,bp)}else rubBg(bp,bp)};
+ if(pts.size>1){gest=true;ap=false;if(bp){bp=null;const n=be.undo.length;commit();if(be.undo.length>n&&performance.now()-began<350){swap(be.undo,be.redo);be.redo=[]}}return}if(bgTool==='zoom'){curXY=aim(e);return drawCur()}curXY=aim(e);drawCur();
+ if(bgTool==='auto'){ap=true;return}if(!sized())return;began=performance.now();snap();bp=bpos(...curXY);if(bgTool==='magic'){be.px=be.px||pixels();mg=grab_();magic(bp,bp)}else rubBg(bp,bp)};
 stage_.onpointermove=e=>{const old=pts.get(e.pointerId);if(!old){if(e.pointerType==='mouse'){curXY=aim(e);drawCur()}return}
  if(pts.size>1){const other=[...pts].find(([id])=>id!==e.pointerId)[1],was=Math.hypot(old[0]-other[0],old[1]-other[1])||1,is=Math.hypot(e.clientX-other[0],e.clientY-other[1]);
   bgZoom.x+=(e.clientX-old[0])/2;bgZoom.y+=(e.clientY-old[1])/2;bgZoom.z=Math.max(1,Math.min(8,bgZoom.z*is/was));val.zoom=Math.round(bgZoom.z*100);if(bgTool==='zoom'){$b('bsz').value=val.zoom;$b('bval').textContent=val.zoom}pts.set(e.pointerId,[e.clientX,e.clientY]);return look()}
