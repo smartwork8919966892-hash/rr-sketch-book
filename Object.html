@@ -828,6 +828,12 @@ document.head.insertAdjacentHTML('beforeend','<style>#side{display:contents}@med
 '#m{padding:0 6px!important}#m img{height:38px!important}body>nav:not(#m){padding:2px 4px!important}body>nav:not(#m) button{padding:3px 0!important}'+
 '#bg:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto auto auto auto auto minmax(0,1fr)}#bg>*{grid-column:2}#bg>:first-child{grid-column:1/-1;padding:4px 8px!important}#bg>#bstage{grid-column:1;grid-row:2/-1}#bg>*{min-width:0}#bg label{min-width:0}#bg label input{width:0}}</style>');
 addEventListener('orientationchange',()=>setTimeout(size,250));
+// ---- Tapping the active tool again closes its options; once more opens them ----
+document.head.insertAdjacentHTML('beforeend','<style>#side.shut{display:none!important}@media (orientation:landscape) and (max-height:620px){body.shut{grid-template-columns:minmax(0,1fr) 0!important}}</style>');
+const shutSide=v=>{side.classList.toggle('shut',v);document.body.classList.toggle('shut',v)};
+document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b||b.parentElement!==tb||b===btnOf('Colour')||b===bbtn)return;const n=b.getAttribute('aria-label');
+ if(!b.classList.contains('on'))return shutSide(false);const closed=side.classList.contains('shut');shutSide(!closed);
+ if(closed&&(n==='Shapes'||n==='Layers'))return setTimeout(size);e.stopPropagation();drop.hidden=true;if(!closed&&n==='Layers')lay.hidden=true;size()},true);
 addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs));localStorage.setItem('rr-page',JSON.stringify(page))}catch(e){}});
 let page=null,k=1,Z=1,zm=1;try{page=JSON.parse(localStorage.getItem('rr-page'))}catch(e){}
 const PW=()=>page?page.w:c.parentElement.clientWidth,PH=()=>page?page.h:c.parentElement.clientHeight;
