@@ -447,8 +447,8 @@ const cbar=document.createElement('div');cbar.hidden=true;cbar.style.cssText='po
 function drawCrop(){draw();const b=cropping?.b;if(!b)return;const[x1,y1,x2,y2]=b,mx=(x1+x2)/2,my=(y1+y2)/2;g.save();
  g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.rect(0,0,PW(),PH());g.rect(x1,y1,x2-x1,y2-y1);g.fill('evenodd');g.strokeStyle='#1677ff';g.lineWidth=2/k;g.strokeRect(x1,y1,x2-x1,y2-y1);
  for(const[x,y]of[[mx,y1],[mx,y2],[x1,my],[x2,my]]){g.beginPath();g.arc(x,y,9/k,0,7);g.fillStyle='#fff';g.fill();g.stroke()}g.restore()}
-function endCrop(){if(!cropping)return;cropping=null;plus.hidden=cbar.hidden=true;c.style.cursor='';draw()}
-function startCrop(){finish();sel=null;cropping={};const r=c.getBoundingClientRect();plus.style.left=r.left+r.width/2+'px';plus.style.top=r.top+r.height/2+'px';plus.hidden=cbar.hidden=false;c.style.cursor='crosshair';draw()}
+function endCrop(){if(!cropping)return;cropping=null;mode='move';light(btnOf('Move'));plus.hidden=cbar.hidden=true;c.style.cursor='';draw()}
+function startCrop(){finish();sel=null;mode='none';light(null);dock('none');cropping={};const r=c.getBoundingClientRect();plus.style.left=r.left+r.width/2+'px';plus.style.top=r.top+r.height/2+'px';plus.hidden=cbar.hidden=false;c.style.cursor='crosshair';draw()}
 const follow=e=>{plus.style.left=e.clientX+'px';plus.style.top=e.clientY+'px'};
 stage.addEventListener('pointerdown',e=>{if(!cropping)return;e.stopPropagation();e.preventDefault();stage.setPointerCapture(e.pointerId);follow(e);plus.hidden=false;
  const p=inPage(e),b=cropping.b,t=22/k;let d=null;
@@ -461,7 +461,7 @@ stage.addEventListener('pointermove',e=>{if(!cropping)return;follow(e);const d=c
  else d.side.forEach((on,i)=>{if(on)b[i]=p[i%2]});drawCrop()},true);
 for(const t of['pointerup','pointercancel'])stage.addEventListener(t,e=>{if(!cropping?.d)return;e.stopPropagation();cropping.d=null;const[a,b_,c_,d_]=cropping.b;cropping.b=[Math.min(a,c_),Math.min(b_,d_),Math.max(a,c_),Math.max(b_,d_)];plus.hidden=true;drawCrop()},true);
 cbar.querySelector('#cno').onclick=endCrop;
-cbar.querySelector('#cok').onclick=()=>{const b=cropping.b;if(!b||b[2]-b[0]<20||b[3]-b[1]<20)return endCrop();const[x,y,x2,y2]=b;setPage(x2-x,y2-y);objs.forEach(o=>{o.x-=x;o.y-=y});endCrop();size()};
+cbar.querySelector('#cok').onclick=()=>{const b=cropping.b;if(!b||b[2]-b[0]<20||b[3]-b[1]<20)return endCrop();if(cropping.set)return cropObject(cropping.set,b);const[x,y,x2,y2]=b;setPage(x2-x,y2-y);objs.forEach(o=>{o.x-=x;o.y-=y});endCrop();size()};
 tb.addEventListener('pointerdown',endCrop,true);document.getElementById('m').addEventListener('pointerdown',endCrop,true);
 addEventListener('resize',()=>setTimeout(()=>{if(cropping)drawCrop()},60));
 menus.File=[menus.File[0],['Open',openFile],...menus.File.slice(1),['Save Project (.rr)',saveProject],['Resize',resizePage],['Crop',startCrop]];
@@ -834,6 +834,32 @@ const shutSide=v=>{side.classList.toggle('shut',v);document.body.classList.toggl
 document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b||b.parentElement!==tb||b===btnOf('Colour')||b===bbtn)return;const n=b.getAttribute('aria-label');
  if(!b.classList.contains('on'))return shutSide(false);const closed=side.classList.contains('shut');shutSide(!closed);
  if(closed&&(n==='Shapes'||n==='Layers'))return setTimeout(size);e.stopPropagation();drop.hidden=true;if(!closed&&n==='Layers')lay.hidden=true;size()},true);
+// ---- Hand tool: drag the page anywhere ----
+const pan={x:0,y:0},pans=new Map(),movePage=()=>c.style.transform=pan.x||pan.y?'translate('+pan.x+'px,'+pan.y+'px)':'';
+const hand_=tool('Hand','M8 13V4.5a1.5 1.5 0 0 1 3 0V11V9.5a1.5 1.5 0 0 1 3 0V11v-.5a1.5 1.5 0 0 1 3 0V12a1.5 1.5 0 0 1 3 0v3c0 4-2.5 7-6.5 7H12c-2.5 0-3.8-1-5-2.8L3.5 14c-.8-1.4 1-2.8 2.2-1.6L8 15',b=>{finish();mode='hand';sel=null;light(b);dock('none');draw()});
+btnOf('Move').after(hand_);
+addEventListener('pointerdown',e=>{if(mode!=='hand'||!c.parentElement.contains(e.target))return;e.stopImmediatePropagation();e.preventDefault();drop.hidden=true;pans.set(e.pointerId,[e.clientX,e.clientY])},true);
+addEventListener('pointermove',e=>{const old=pans.get(e.pointerId);if(!old)return;e.stopImmediatePropagation();
+ if(pans.size>1){const o=[...pans].find(([id])=>id!==e.pointerId)[1],was=Math.hypot(old[0]-o[0],old[1]-o[1])||1,now=Math.hypot(e.clientX-o[0],e.clientY-o[1]);if(Math.abs(now/was-1)>.01)zoom(zm*now/was)}
+ else{const m=c.parentElement,r=c.getBoundingClientRect(),v=m.getBoundingClientRect(),dx=e.clientX-old[0],dy=e.clientY-old[1];
+  if((dx<0&&r.right+dx>v.left+40)||(dx>0&&r.left+dx<v.right-40))pan.x+=dx;if((dy<0&&r.bottom+dy>v.top+40)||(dy>0&&r.top+dy<v.bottom-40))pan.y+=dy;movePage()}
+ pans.set(e.pointerId,[e.clientX,e.clientY])},true);
+for(const t of['pointerup','pointercancel'])addEventListener(t,e=>pans.delete(e.pointerId),true);
+const zoomBase=zoom;zoom=function(z,at_){if(z===1){pan.x=pan.y=0;movePage()}zoomBase(z,at_)};
+addEventListener('orientationchange',()=>{pan.x=pan.y=0;movePage()});
+document.addEventListener('click',e=>{if(e.target.textContent==='New'){pan.x=pan.y=0;movePage()}},true);
+// ---- File menu in one line ----
+drop.id='drop';document.head.insertAdjacentHTML('beforeend','<style>#drop.row:not([hidden]){display:flex!important;left:4px!important;right:4px;gap:4px;overflow-x:auto}#drop.row button{display:block!important;width:auto!important;flex:none;white-space:nowrap}</style>');
+document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&b.parentElement.id==='m')setTimeout(()=>{drop.classList.toggle('row',drop.dataset.n==='File');drop.scrollLeft=0})},true);
+// ---- Crop: the canvas, or only the selected object ----
+function cropObject(set,b){const[x1,y1,x2,y2]=b;const S=Math.min(3,2400/Math.max(PW(),PH())),cv=document.createElement('canvas');cv.width=Math.round((x2-x1)*S);cv.height=Math.round((y2-y1)*S);
+ const keepZ=Z;Z=S;c.width=Math.round(PW()*S);c.height=Math.round(PH()*S);g.setTransform(Z,0,0,Z,0,0);g.lineCap=g.lineJoin='round';for(const o of objs)if(set.includes(o)&&!o.hide)fxDraw(o);
+ cv.getContext('2d').drawImage(c,x1*S,y1*S,cv.width,cv.height,0,0,cv.width,cv.height);Z=keepZ;const src=cv.toDataURL('image/png');pics[src]=cv;cv.complete=true;
+ save();const top=Math.max(...set.map(o=>objs.indexOf(o))),o0=set[0],n={t:'image',src,x:(x1+x2)/2,y:(y1+y2)/2,w:x2-x1,h:y2-y1,a:0,s:0,p:[],op:1,lid:o0.lid,grp:o0.grp,name:o0.name};
+ objs.splice(top+1,0,n);objs=objs.filter(o=>!set.includes(o));cropping=null;plus.hidden=cbar.hidden=true;c.style.cursor='';sel=n;G=null;multi=null;mode='move';light(btnOf('Move'));dock('move');size()}
+function cropChosen(){finish();if(!sel)return note('Select an object with the Move tool first');G=null;const set=group(),B=boxOf(set.flatMap(dots)),p=Math.max(...set.map(o=>o.s))/2+1;startCrop();cropping.set=set;
+ cropping.b=[Math.max(0,B[0]-p),Math.max(0,B[1]-p),Math.min(PW(),B[2]+p),Math.min(PH(),B[3]+p)];plus.hidden=true;drawCrop()}
+menus.File=menus.File.map(([n,f])=>n==='Crop'?[n,()=>subMenu([['Canvas',startCrop],['Object',cropChosen]])]:[n,f]);
 addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs));localStorage.setItem('rr-page',JSON.stringify(page))}catch(e){}});
 let page=null,k=1,Z=1,zm=1;try{page=JSON.parse(localStorage.getItem('rr-page'))}catch(e){}
 const PW=()=>page?page.w:c.parentElement.clientWidth,PH=()=>page?page.h:c.parentElement.clientHeight;
