@@ -614,7 +614,7 @@ addEventListener('pointerdown',e=>{if(!dropper||e.target!==c)return;e.stopImmedi
 // ---- Move tool: a selected text shows its options; tap it again to edit ----
 let was=null,shownText=false;const stg_=c.parentElement;
 stg_.addEventListener('pointerdown',e=>{if(mode!=='move')return;if(editing){e.stopPropagation();e.preventDefault();finish();return}was=sel},true);
-stg_.addEventListener('pointerup',()=>{if(mode!=='move')return;const tapped=!!drag&&!drag.moved&&!drag.h;setTimeout(()=>{const isText=sel?.t==='text';if(isText&&tapped&&was===sel)edit_(sel);else{const want=isText?'text':sel&&['circle','box','line','shape'].includes(sel.t)?'shape':'move',have=!txt.hidden?'text':!dl.hidden?'shape':'move';if(want!==have){dock(want);sync()}}})},true);
+stg_.addEventListener('pointerup',()=>{if(mode!=='move')return;const tapped=!!drag&&!drag.moved&&!drag.h;setTimeout(()=>{const isText=sel?.t==='text';if(isText&&tapped&&was===sel)edit_(sel);else{const want=isText?'text':sel&&['circle','box','line','shape'].includes(sel.t)?'shape':'move',have=!txt.hidden?'text':!dl.hidden?'shape':'move';if(want!==have&&!btnOf('Alignments').classList.contains('on')){dock(want);sync()}}})},true);
 // ---- Measurements: selected object, the shape being drawn, or else the page ----
 fields=function(){if(!el('su')||document.activeElement===el('sw_')||document.activeElement===el('sh_'))return;const o=sel||(drag&&drag.o),set=sel?measure():o?[o.w,o.h]:[PW(),PH()];
  const key=set.map(v=>(v/per()).toFixed(2)).join()+el('su').value;if(key===shown)return;shown=key;typed={};el('sw_').value=(set[0]/per()).toFixed(2);el('sh_').value=(set[1]/per()).toFixed(2)};
@@ -832,7 +832,7 @@ addEventListener('orientationchange',()=>setTimeout(size,250));
 document.head.insertAdjacentHTML('beforeend','<style>#side.shut{display:none!important}@media (orientation:landscape) and (max-height:620px){body.shut{grid-template-columns:minmax(0,1fr) 0!important}}</style>');
 const shutSide=v=>{side.classList.toggle('shut',v);document.body.classList.toggle('shut',v)};
 document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b||b.parentElement!==tb||b===btnOf('Colour')||b===bbtn)return;const n=b.getAttribute('aria-label');
- if(!b.classList.contains('on'))return shutSide(false);const closed=side.classList.contains('shut');shutSide(!closed);
+ if(!b.classList.contains('on'))return shutSide(false);if(n==='Alignments'&&pp.hidden)return shutSide(false);const closed=side.classList.contains('shut');shutSide(!closed);
  if(closed&&(n==='Shapes'||n==='Layers'))return setTimeout(size);e.stopPropagation();drop.hidden=true;if(!closed&&n==='Layers')lay.hidden=true;size()},true);
 // ---- Hand tool: drag the page anywhere ----
 const pan={x:0,y:0},pans=new Map(),movePage=()=>c.style.transform=pan.x||pan.y?'translate('+pan.x+'px,'+pan.y+'px)':'';
@@ -848,9 +848,6 @@ for(const t of['pointerup','pointercancel'])addEventListener(t,e=>pans.delete(e.
 const zoomBase=zoom;zoom=function(z,at_){if(z===1){pan.x=pan.y=0;movePage()}zoomBase(z,at_)};
 addEventListener('orientationchange',()=>{pan.x=pan.y=0;movePage()});
 document.addEventListener('click',e=>{if(e.target.textContent==='New'){pan.x=pan.y=0;movePage()}},true);
-// ---- File menu in one line ----
-drop.id='drop';document.head.insertAdjacentHTML('beforeend','<style>#drop.row:not([hidden]){display:flex!important;left:4px!important;right:4px;gap:4px;overflow-x:auto}#drop.row button{display:block!important;width:auto!important;flex:none;white-space:nowrap}</style>');
-document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&b.parentElement.id==='m')setTimeout(()=>{drop.classList.toggle('row',drop.dataset.n==='File');drop.scrollLeft=0})},true);
 // ---- Crop: the canvas, or only the selected object ----
 function cropObject(set,b){const[x1,y1,x2,y2]=b;const S=Math.min(3,2400/Math.max(PW(),PH())),cv=document.createElement('canvas');cv.width=Math.round((x2-x1)*S);cv.height=Math.round((y2-y1)*S);
  const keepZ=Z;Z=S;c.width=Math.round(PW()*S);c.height=Math.round(PH()*S);g.setTransform(Z,0,0,Z,0,0);g.lineCap=g.lineJoin='round';for(const o of objs)if(set.includes(o)&&!o.hide)fxDraw(o);
