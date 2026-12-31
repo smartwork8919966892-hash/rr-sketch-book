@@ -35,7 +35,7 @@ function draw(){setTimeout(fields);setTimeout(()=>window.layers_&&layers_());g.s
  for(const o of objs){if(o.hide)continue;fxDraw(o)}
  if(sel){const V=view();g.save();g.translate(V.x,V.y);g.rotate(V.a);g.strokeStyle='#1677ff';g.lineWidth=1.5/k;g.setLineDash([6/k,4/k]);g.strokeRect(-V.w/2-8/k,-V.h/2-8/k,V.w+16/k,V.h+16/k);g.setLineDash([]);g.font='bold '+12/k+'px sans-serif';g.textAlign='center';g.textBaseline='middle';
  for(const[hx,hy,i]of handles(V)){g.beginPath();g.arc(hx,hy,8/k,0,7);g.fillStyle='#fff';g.fill();g.stroke();g.fillStyle='#1565d8';g.fillText(i,hx,hy+.5)}g.restore()}}
-function handles(o){const x=o.w/2+8/k,y=o.h/2+8/k;return[[0,-y,'↕',0,-1],[0,y,'↕',0,1],[-x,0,'↔',-1,0],[x,0,'↔',1,0],[x,-y,'↻',0,0],[x,y,'⤡',1,1],[-x,-y,'✕',0,0,false,true]]}
+function handles(o){const x=o.w/2+8/k,y=o.h/2+8/k;return[[0,-y,'↕',0,-1],[0,y,'↕',0,1],[-x,0,'↔',-1,0],[x,0,'↔',1,0],[x,-y,'↻',0,0],[x,y,'⤡',1,1],[-x,-y,'✕',0,0,false,true],[-x,y,'⧉',0,0,false,false,true]]}
 function grab(x,y){if(!sel)return null;const V=view(),dx=x-V.x,dy=y-V.y,u=dx*Math.cos(V.a)+dy*Math.sin(V.a),v=dy*Math.cos(V.a)-dx*Math.sin(V.a);
  let best=null,d=Math.min(18/k,Math.max(9/k,Math.hypot(u,v)));for(const h of handles(V)){const n=Math.hypot(u-h[0],v-h[1]);if(n<d){d=n;best=h}}return best}
 function inLayer(){return curL?{lid:curL,grp:curL,name:curN}:{}}
@@ -51,7 +51,7 @@ let G=null;
 function group(){if(!sel)return[];if(!G||G[0]!==sel)G=picture(sel).set;return G}
 function view(){const s=group();if(s.length<2)return sel;const b=boxOf(s.flatMap(dots));return{x:(b[0]+b[2])/2,y:(b[1]+b[3])/2,w:b[2]-b[0],h:b[3]-b[1],a:0}}
 c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);const p=at(e);
- if(mode==='move'){let h=grab(...p);if(h&&h[6]){G=null;const set=group();save();objs=objs.filter(o=>!set.includes(o));sel=null;return draw()}if(!h){sel=hit(...p);G=null}
+ if(mode==='move'){let h=grab(...p);if(h&&h[7]){G=null;const set=group(),id=Date.now(),d=20;save();const n=set.map(o=>({...o,x:o.x+d,y:o.y+d,gid:o.gid?id:null,grp:o.grp?id:null,lid:o.lid?id:null,name:'',link:false}));objs.push(...n);sel=n[0];multi=!sel.grp&&n.length>1?n:null;G=null;return draw()}if(h&&h[6]){G=null;const set=group();save();objs=objs.filter(o=>!set.includes(o));sel=null;return draw()}if(!h){sel=hit(...p);G=null}
   if(sel){W.value=sel.s;sc.value=sel.sc;fc.value=sel.fc;drag={p,h,v:{...view()},m:group().map(o=>({o,b:{...o}})),moved:false}}}
  else{sel=null;drag={pts:[p],o:null}}draw()};
 c.onpointermove=e=>{if(!drag)return;const p=at(e);
