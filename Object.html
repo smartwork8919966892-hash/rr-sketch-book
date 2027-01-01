@@ -289,6 +289,7 @@ document.fonts.onloadingdone=()=>{draw();setTimeout(()=>{if(editing)place()})};
 const tst={font:'Roboto',size:24,bold:false,ital:false,und:false,align:'left',sc:'#000000'};
 const fontOf=(o,px)=>(o.ital?'italic ':'')+(o.bold?'bold ':'')+px+'px "'+o.font+'", "Noto Sans Telugu", sans-serif';
 const meas=document.createElement('canvas').getContext('2d');
+function lead(o){return o.lead||1.25}
 function lines(o){meas.font=fontOf(o,o.size);meas.letterSpacing=(o.ls||0)+'px';if(!o.para)return o.text.split('\n').map(t=>[t,true]);const out=[];
  const wide=t=>meas.measureText(t).width>o.w;
  // Split by whole letters, so Telugu vowel signs stay with their consonant.
@@ -297,11 +298,11 @@ function lines(o){meas.font=fontOf(o,o.size);meas.letterSpacing=(o.ls||0)+'px';i
   if(cur!==null){out.push([cur,false]);cur=null}let part='';for(const ch of letters(word)){if(part&&wide(part+ch)){out.push([part,false]);part=ch}else part+=ch}cur=part}out.push([cur||'',true])}return out}
 // Keeps point size and box in step: scaling the box changes pt, a paragraph's width reflows it.
 function layout(o){if(o.lh){const f=o.h/o.lh;o.size*=f;if(!o.para)o.xs*=(o.w/o.lw)/f}
- const L=lines(o);if(!o.para)o.w=Math.max(8,...L.map(l=>meas.measureText(l[0]).width))*o.xs;o.h=L.length*o.size*1.25;o.lw=o.w;o.lh=o.h;return L}
+ const L=lines(o);if(!o.para)o.w=Math.max(8,...L.map(l=>meas.measureText(l[0]).width))*o.xs;o.h=L.length*o.size*lead(o);o.lw=o.w;o.lh=o.h;return L}
 function relay(o){const C=Math.cos(o.a),S=Math.sin(o.a),w=o.w,h=o.h;layout(o);const dx=(o.w-w)/2,dy=(o.h-h)/2;o.x+=dx*C-dy*S;o.y+=dx*S+dy*C}
 const rgba=(hx,a)=>'rgba('+[1,3,5].map(i=>parseInt(hx.slice(i,i+2),16))+','+a+')';
 function textItem(o){const L=layout(o);if(o===editing)return;const base_=g.getTransform();g.save();g.translate(o.x,o.y);g.rotate(o.a);g.scale((o.mx?-1:1)*(o.para?1:o.xs),o.my?-1:1);
- const W0=o.para?o.w:o.w/o.xs,lh=o.size*1.25,fill=paint(o,'s');g.font=fontOf(o,o.size);g.letterSpacing=(o.ls||0)+'px';g.textBaseline='middle';g.textAlign='left';g.globalAlpha=o.op??1;g.lineJoin='round';
+ const W0=o.para?o.w:o.w/o.xs,lh=o.size*lead(o),fill=paint(o,'s');g.font=fontOf(o,o.size);g.letterSpacing=(o.ls||0)+'px';g.textBaseline='middle';g.textAlign='left';g.globalAlpha=o.op??1;g.lineJoin='round';
  const pass=(fn)=>L.forEach(([t,last],i)=>{const y=-o.h/2+lh*(i+.5),tw=g.measureText(t).width,words=t.split(' ');
   if(o.align==='justify'&&o.para&&!last&&words.length>1){const gap=(W0-words.reduce((n,q)=>n+g.measureText(q).width,0))/(words.length-1);let x=-W0/2;for(const q of words){fn(q,x,y);x+=g.measureText(q).width+gap}if(o.und&&!o.cols)g.fillRect(-W0/2,y+o.size*.5,W0,o.size/14)}
   else{const x=o.align==='center'?-tw/2:o.align==='right'?W0/2-tw:-W0/2;fn(t,x,y);if(o.und&&!o.cols)g.fillRect(x,y+o.size*.5,tw,o.size/14)}});
@@ -318,12 +319,12 @@ function textItem(o){const L=layout(o);if(o===editing)return;const base_=g.getTr
 // Typing happens in a box laid over the page.
 let editing=null,ta=null,start=null;
 function place(){if(!editing)return;const o=editing,r=c.getBoundingClientRect();relay(o);
- ta.style.cssText='position:fixed;z-index:4;margin:0;padding:0;border:0;outline:1px dashed #1677ff;background:transparent;resize:none;overflow:hidden;line-height:1.25;white-space:'+(o.para?'pre-wrap':'pre')+';left:'+(r.left+(o.x-o.w/2)*k)+'px;top:'+(r.top+(o.y-o.h/2)*k)+'px;width:'+(o.w*k+(o.para?0:o.size*k))+'px;height:'+(o.h*k+4)+'px;transform:rotate('+o.a+'rad);color:'+o.sc+';text-align:'+o.align;ta.style.font=fontOf(o,o.size*k);ta.style.lineHeight='1.25';ta.style.letterSpacing=(o.ls||0)*k+'px';ta.style.height=Math.max(o.h*k+4,ta.scrollHeight)+'px';mirror_(o);draw()}
+ ta.style.cssText='position:fixed;z-index:4;margin:0;padding:0;border:0;outline:1px dashed #1677ff;background:transparent;resize:none;overflow:hidden;line-height:1.25;white-space:'+(o.para?'pre-wrap':'pre')+';left:'+(r.left+(o.x-o.w/2)*k)+'px;top:'+(r.top+(o.y-o.h/2)*k)+'px;width:'+(o.w*k+(o.para?0:o.size*k))+'px;height:'+(o.h*k+4)+'px;transform:rotate('+o.a+'rad);color:'+o.sc+';text-align:'+o.align;ta.style.font=fontOf(o,o.size*k);ta.style.lineHeight=String(lead(o));ta.style.letterSpacing=(o.ls||0)*k+'px';ta.style.height=Math.max(o.h*k+4,ta.scrollHeight)+'px';mirror_(o);draw()}
 addEventListener('resize',()=>setTimeout(place,60));
 function edit_(o){save();editing=o;sel=null;ta=document.createElement('textarea');ta.value=o.text;ta.setAttribute('aria-label','Text');document.body.append(ta);ta.oninput=()=>{recolour(o,o.text,ta.value);o.text=ta.value;place()};place();ta.focus();sync()}
 function finish(){if(!editing)return;const o=editing;editing=null;ta.remove();hideInk();if(!o.text.trim())objs=objs.filter(x=>x!==o);else sel=o;draw();sync()}
 const target_=()=>editing||(sel&&sel.t==='text'?sel:null);
-function set(ch){Object.assign(tst,ch);const o=target_();if(o){if(!editing)save();Object.assign(o,ch);if('size' in ch||'ls' in ch)o.lh=0;relay(o);editing?place():draw()}sync()}
+function set(ch){Object.assign(tst,ch);const o=target_();if(o){if(!editing)save();Object.assign(o,ch);if('size' in ch||'ls' in ch||'lead' in ch)o.lh=0;relay(o);editing?place():draw()}sync()}
 txt.innerHTML=[['left','Left','M4 6h16M4 10h10M4 14h16M4 18h10'],['center','Center','M4 6h16M7 10h10M4 14h16M7 18h10'],['right','Right','M4 6h16M10 10h10M4 14h16M10 18h10'],['justify','Justify','M4 6h16M4 10h16M4 14h16M4 18h16']].map(([v,n,d])=>'<button data-al="'+v+'" aria-label="'+n+'" style="padding:5px 8px"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2"><path d="'+d+'"/></svg></button>').join('')+
  '<button data-f="bold"><b>B</b></button><button data-f="ital"><i>I</i></button><button data-f="und"><u>U</u></button><input type="color" id="tc" value="#000000" aria-label="Text colour" style="width:30px;height:30px;padding:0"><select id="tf" aria-label="Font">'+FONTS.map(f=>'<option>'+f+'</option>').join('')+'</select>'+
  '<div style="display:flex;width:100%;gap:5px;align-items:center">Size <input id="ts" type="range" min="6" max="200" style="flex:1"><input id="tn" type="number" min="6" max="200" aria-label="Point size" style="width:48px">pt <button id="td">Done</button></div>';
@@ -868,7 +869,7 @@ document.head.insertAdjacentHTML('beforeend','<style>textarea.inked::selection{c
 function recolour(o,a,b){if(!o.cols)return;let p=0,n=0;while(p<a.length&&p<b.length&&a[p]===b[p])p++;while(n<a.length-p&&n<b.length-p&&a[a.length-1-n]===b[b.length-1-n])n++;
  const list=Array.from({length:a.length},(_,i)=>o.cols[i]||null);list.splice(p,a.length-p-n,...Array(b.length-p-n).fill(p?list[p-1]:null));o.cols=list}
 // The typing box cannot colour single words, so a matching copy behind it shows them.
-function mirror_(o){const on=!!o.cols;mir.hidden=!on;ta.classList.toggle('inked',on);if(!on)return;mir.style.cssText=ta.style.cssText+';z-index:3;pointer-events:none;outline:none;overflow-wrap:break-word;font:'+ta.style.font+';line-height:1.25;letter-spacing:'+ta.style.letterSpacing;
+function mirror_(o){const on=!!o.cols;mir.hidden=!on;ta.classList.toggle('inked',on);if(!on)return;mir.style.cssText=ta.style.cssText+';z-index:3;pointer-events:none;outline:none;overflow-wrap:break-word;font:'+ta.style.font+';line-height:'+lead(o)+';letter-spacing:'+ta.style.letterSpacing;
  ta.style.color='transparent';ta.style.caretColor=o.sc;mir.textContent='';for(let i=0;i<o.text.length;){const col=o.cols[i]||null;let j=i+1;while(j<o.text.length&&(o.cols[j]||null)===col)j++;const sp=document.createElement('span');sp.textContent=o.text.slice(i,j);sp.style.color=col||o.sc;mir.append(sp);i=j}}
 function hideInk(){mir.hidden=wbar.hidden=true;pickedRange=null}
 function paintPicked(col){const o=editing;if(!o||!pickedRange)return;const list=Array.from({length:o.text.length},(_,i)=>o.cols?.[i]||null);for(let i=pickedRange[0];i<pickedRange[1];i++)list[i]=col;o.cols=list;place();draw()}
@@ -883,6 +884,10 @@ wbar.addEventListener('pointerdown',e=>e.preventDefault());wbar.hidden=true;wbar
 new MutationObserver(()=>wbar.style.display=wbar.hidden?'none':'flex').observe(wbar,{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('selectionchange',()=>{if(!editing||document.activeElement!==ta)return;const a=ta.selectionStart,b=ta.selectionEnd;if(a===b){pickedRange=null;wbar.hidden=true;return}
  pickedRange=[a,b];const r=ta.getBoundingClientRect(),vh=window.visualViewport?visualViewport.height:innerHeight;wbar.hidden=false;wbar.style.top=Math.max(4,Math.min(vh-52,r.bottom+40))+'px'});
+// ---- Line spacing (leading) ----
+txt.insertAdjacentHTML('beforeend','<div style="display:flex;width:100%;gap:5px;align-items:center">Line spacing <input id="tld" type="range" min="70" max="300" step="5" value="125" style="flex:1;min-width:0"><span id="tldv" style="width:36px">1.25</span></div>');
+q('tld').oninput=()=>{const v=q('tld').value/100;q('tldv').textContent=v.toFixed(2);set({lead:v})};
+setInterval(()=>{if(!txt.hidden&&document.activeElement!==q('tld')){const v=lead(target_()||tst);q('tld').value=v*100;q('tldv').textContent=v.toFixed(2)}},400);
 addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs));localStorage.setItem('rr-page',JSON.stringify(page))}catch(e){}});
 let page=null,k=1,Z=1,zm=1;try{page=JSON.parse(localStorage.getItem('rr-page'))}catch(e){}
 const PW=()=>page?page.w:c.parentElement.clientWidth,PH=()=>page?page.h:c.parentElement.clientHeight;
