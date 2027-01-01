@@ -298,12 +298,18 @@ function lines(o){meas.font=fontOf(o,o.size);meas.letterSpacing=(o.ls||0)+'px';i
   if(cur!==null){out.push([cur,false]);cur=null}let part='';for(const ch of letters(word)){if(part&&wide(part+ch)){out.push([part,false]);part=ch}else part+=ch}cur=part}out.push([cur||'',true])}return out}
 // Keeps point size and box in step: scaling the box changes pt, a paragraph's width reflows it.
 function layout(o){if(o.lh){const f=o.h/o.lh;o.size*=f;if(!o.para)o.xs*=(o.w/o.lw)/f}
- const L=lines(o);if(!o.para)o.w=Math.max(8,...L.map(l=>meas.measureText(l[0]).width))*o.xs;o.h=L.length*o.size*lead(o);o.lw=o.w;o.lh=o.h;return L}
+ const L=lines(o);if(!o.para)o.w=Math.max(8,...L.map(l=>meas.measureText(l[0]).width))*o.xs;o.h=L.length*o.size*lead(o);if(o.arch&&!o.para&&L.length===1){const t_=Math.abs(o.arch)/50*Math.PI,R=(o.w/o.xs+Math.abs(o.arch)/100*o.size*.6)/t_;o.w=(2*R*(t_<Math.PI?Math.sin(t_/2):1)+o.size)*o.xs;o.h+=R*(1-Math.cos(t_/2))}o.lw=o.w;o.lh=o.h;return L}
 function relay(o){const C=Math.cos(o.a),S=Math.sin(o.a),w=o.w,h=o.h;layout(o);const dx=(o.w-w)/2,dy=(o.h-h)/2;o.x+=dx*C-dy*S;o.y+=dx*S+dy*C}
 const rgba=(hx,a)=>'rgba('+[1,3,5].map(i=>parseInt(hx.slice(i,i+2),16))+','+a+')';
+// Letters (whole Telugu clusters) are placed along a circle; + bends up, - bends down.
+function bend(o,t,lh,fn){const W_=g.measureText(t).width,t_=Math.abs(o.arch)/50*Math.PI,R=(W_+Math.abs(o.arch)/100*o.size*.6)/t_,up=o.arch>0?1:-1;
+ const list=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter('te',{granularity:'grapheme'}).segment(t)].map(x=>x.segment):[...t];let before_='';
+ // keep conjuncts (consonant + virama + consonant) together
+ for(let i=list.length-1;i>0;i--)if(/\u0C4D\u200C?$/.test(list[i-1]))list.splice(i-1,2,list[i-1]+list[i]);
+ for(const ch of list){const cw=g.measureText(ch).width,at_=g.measureText(before_+ch).width-cw/2-W_/2,f=at_/R;before_+=ch;g.save();g.translate(R*Math.sin(f),up*(-o.h/2+lh/2+R*(1-Math.cos(f))));g.rotate(up*f);fn(ch,-cw/2,0);g.restore()}}
 function textItem(o){const L=layout(o);if(o===editing)return;const base_=g.getTransform();g.save();g.translate(o.x,o.y);g.rotate(o.a);g.scale((o.mx?-1:1)*(o.para?1:o.xs),o.my?-1:1);
  const W0=o.para?o.w:o.w/o.xs,lh=o.size*lead(o),fill=paint(o,'s');g.font=fontOf(o,o.size);g.letterSpacing=(o.ls||0)+'px';g.textBaseline='middle';g.textAlign='left';g.globalAlpha=o.op??1;g.lineJoin='round';
- const pass=(fn)=>L.forEach(([t,last],i)=>{const y=-o.h/2+lh*(i+.5),tw=g.measureText(t).width,words=t.split(' ');
+ const pass=o.arch&&!o.para&&L.length===1?fn=>bend(o,L[0][0],lh,fn):(fn)=>L.forEach(([t,last],i)=>{const y=-o.h/2+lh*(i+.5),tw=g.measureText(t).width,words=t.split(' ');
   if(o.align==='justify'&&o.para&&!last&&words.length>1){const gap=(W0-words.reduce((n,q)=>n+g.measureText(q).width,0))/(words.length-1);let x=-W0/2;for(const q of words){fn(q,x,y);x+=g.measureText(q).width+gap}if(o.und&&!o.cols)g.fillRect(-W0/2,y+o.size*.5,W0,o.size/14)}
   else{const x=o.align==='center'?-tw/2:o.align==='right'?W0/2-tw:-W0/2;fn(t,x,y);if(o.und&&!o.cols)g.fillRect(x,y+o.size*.5,tw,o.size/14)}});
  const sh=o.shadow,ln=o.line,shade=on=>{g.shadowColor=on&&sh?rgba(sh.c,sh.op):'transparent';g.shadowOffsetX=g.shadowOffsetY=on&&sh?sh.d*Z:0;g.shadowBlur=on&&sh?sh.bl*Z:0};
@@ -888,6 +894,11 @@ document.addEventListener('selectionchange',()=>{if(!editing||document.activeEle
 txt.insertAdjacentHTML('beforeend','<div style="display:flex;width:100%;gap:5px;align-items:center">Line spacing <input id="tld" type="range" min="70" max="300" step="5" value="125" style="flex:1;min-width:0"><span id="tldv" style="width:36px">1.25</span></div>');
 q('tld').oninput=()=>{const v=q('tld').value/100;q('tldv').textContent=v.toFixed(2);set({lead:v})};
 setInterval(()=>{if(!txt.hidden&&document.activeElement!==q('tld')){const v=lead(target_()||tst);q('tld').value=v*100;q('tldv').textContent=v.toFixed(2)}},400);
+// ---- Arch effect for single-line text ----
+function archWin(){finish();if(!sel||sel.t!=='text')return note('Select a text first');if(sel.para||sel.text.includes('\n'))return note('Arch works on single-line text only');const o=sel;undoTo=null;
+ openWin('Arch','<p style="display:flex;justify-content:space-between"><span>Lower arch</span><span>Upper arch</span></p><p style="margin:0;font-size:11px;text-align:center">Halfway = half circle, end = full circle</p>'+sl('','arc',-100,100,o.arch||0));
+ win.oninput=()=>{if(undoTo===null){save();undoTo=past.length-1}o.arch=+win.querySelector('[data-k="arc"]').value;o.lh=0;layout(o);draw()}}
+menus.Effects.push(['Arch',archWin]);
 addEventListener('pagehide',()=>{try{localStorage.setItem('rr-objects',JSON.stringify(objs));localStorage.setItem('rr-page',JSON.stringify(page))}catch(e){}});
 let page=null,k=1,Z=1,zm=1;try{page=JSON.parse(localStorage.getItem('rr-page'))}catch(e){}
 const PW=()=>page?page.w:c.parentElement.clientWidth,PH=()=>page?page.h:c.parentElement.clientHeight;
