@@ -874,11 +874,11 @@ function hideInk(){mir.hidden=wbar.hidden=true;pickedRange=null}
 function paintPicked(col){const o=editing;if(!o||!pickedRange)return;const list=Array.from({length:o.text.length},(_,i)=>o.cols?.[i]||null);for(let i=pickedRange[0];i<pickedRange[1];i++)list[i]=col;o.cols=list;place();draw()}
 wbar.style.cssText='position:fixed;left:6px;right:6px;z-index:6;background:#202532;border-radius:10px;padding:6px;display:flex;gap:5px;box-shadow:0 3px 12px #0008';
 '#000000 #ffffff #d32f2f #f4ad19 #ffeb3b #2e7d32 #1565d8 #9c27b0'.split(' ').forEach(v=>{const b=document.createElement('button');b.setAttribute('aria-label','Word colour '+v);b.style.cssText='flex:1;height:32px;padding:0;border:1px solid #889;background:'+v;b.onclick=()=>paintPicked(v);wbar.append(b)});
-// The last button picks a colour from the page with the + cursor.
-const more_=document.createElement('button');more_.textContent='💧';more_.setAttribute('aria-label','Pick word colour from page');more_.style.cssText='width:40px;height:32px;padding:0;font-size:17px;border:1px solid #889';
-more_.onclick=()=>{const o=editing,range=pickedRange&&[...pickedRange];if(!o||!range)return;const old=o.cols&&[...o.cols];wbar.hidden=true;
- const use=h=>{pickedRange=range;paintPicked(h)};
- pickColor(use,ok=>{if(editing!==o)return;if(!ok){o.cols=old;place();draw()}ta.focus();ta.setSelectionRange(range[0],range[1])})};wbar.append(more_);
+// The last button opens the full palette; its icon is a colour wheel.
+const more_=document.createElement('button'),mix_=document.createElement('input');mix_.type='color';mix_.value='#ff5722';mix_.hidden=true;mix_.oninput=()=>paintPicked(mix_.value);
+more_.setAttribute('aria-label','More colours');more_.style.cssText='width:34px;height:32px;padding:0;background:none;display:flex;align-items:center;justify-content:center;flex:none';
+more_.innerHTML='<span style="width:32px;height:32px;border-radius:50%;background:radial-gradient(circle,#fff 0 51%,#0000 53%),conic-gradient(#fddc55 0 45deg,#fba93a 0 90deg,#f26749 0 135deg,#ee4266 0 180deg,#b7d24b 0 225deg,#55bb8a 0 270deg,#6cc8da 0 315deg,#9b62a3 0)"></span>';
+more_.onclick=()=>mix_.click();wbar.append(more_,mix_);
 wbar.addEventListener('pointerdown',e=>e.preventDefault());wbar.hidden=true;wbar.style.display='none';
 new MutationObserver(()=>wbar.style.display=wbar.hidden?'none':'flex').observe(wbar,{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('selectionchange',()=>{if(!editing||document.activeElement!==ta)return;const a=ta.selectionStart,b=ta.selectionEnd;if(a===b){pickedRange=null;wbar.hidden=true;return}
